@@ -214,14 +214,17 @@ label.chk{flex-direction:row;align-items:center;justify-content:flex-start;gap:8
 </head>
 <body>
 <header>
-  <div class="brand"><span class="logo" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 7h18M3 12h18M3 17h18"/><circle cx="15" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg></span><div><h1>ScaleLAB</h1><span>Analogue experiments scaled to planetary flow laws</span></div></div>
+  <div class="brand"><span class="logo" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 7h18M3 12h18M3 17h18"/><circle cx="15" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg></span><div><h1>ScaleLAB</h1><span>A lab-first tool for dynamically scaling analogue experiments to natural flow laws by Oguzcan Karagoz</span></div></div>
   <nav class="menu" aria-label="Main menu">
     <details class="mi"><summary>Examples</summary><div class="pop">
       <button id="bExample" data-ex="venus"><b>Venus</b><small>Corona drip under a hot, thick crust · buoyancy</small></button>
-      <button data-ex="earth"><b>Earth</b><small>Continental rift · extension, two walls</small></button>
-      <button data-ex="mars"><b>Mars</b><small>Mantle plume under a basaltic crust · shortening, one wall</small></button>
-      <button data-ex="mercury"><b>Mercury</b><small>Global contraction, lobate scarps · shortening, two walls</small></button>
-      <button data-ex="moon"><b>Moon</b><small>Mare wrinkle ridges on an anorthosite crust · shortening, one wall</small></button>
+      <button data-ex="earth"><b>Earth · continental collision</b><small>After Luth et al. 2010: piston at plate level, 45° weak plate boundary</small></button>
+      <button data-ex="rift"><b>Earth · continental rift</b><small>After Brun &amp; Beslier 1996: walls move apart, weak seed in the mantle lid</small></button>
+      <button data-ex="mars"><b>Mars</b><small>Mantle plume rising under a basaltic crust · buoyancy</small></button>
+      <button data-ex="wedge"><b>Sandbox thrust wedge</b><small>Coloured sand on a glass-bead detachment, one wall pushes the whole stack</small></button>
+      <button data-ex="wedgeV"><b>Thrust wedge on a viscous detachment</b><small>Sand on silicone (as salt): wider, lower-taper belt</small></button>
+      <button data-ex="mercury"><b>Mercury</b><small>Global contraction: two-sided shortening, 30° thrust in the crust</small></button>
+      <button data-ex="moon"><b>Moon</b><small>Wrinkle ridge: one-sided shortening, 30° thrust in the crust</small></button>
     </div></details>
     <details class="mi"><summary>Functions</summary><div class="pop">
       <button data-fn="autofit"><b>Autofit materials</b><small>Fit the unlocked layers from your lab materials</small></button>
@@ -251,8 +254,10 @@ label.chk{flex-direction:row;align-items:center;justify-content:flex-start;gap:8
           <option value="anchor">An anchor material</option><option value="time">A chosen run time</option></select></label>
         <label id="lAnchor">Anchor layer (base fluid, fixed)<select data-k="model.anchor" id="anchorSel"></select></label>
         <label id="lTime">1 hour in the model = (Myr)<input class="n" data-k="model.myrPerHour"></label>
-        <label>Experiment<select data-k="model.tect"><option value="none">Buoyancy only (drips, plumes)</option><option value="comp1">Shortening, one moving wall</option><option value="comp2">Shortening, two moving walls</option><option value="ext1">Extension, one moving wall</option><option value="ext2">Extension, two moving walls</option></select></label>
-        <label class="tectOnly">Engine speed per wall (mm/h)<input class="n" data-k="model.vWall"></label>
+        <label>Experiment<select data-k="model.tect"><option value="none">Buoyancy only (drips, plumes)</option><option value="comp1">Shortening, one moving wall</option><option value="comp2">Shortening, two moving walls</option><option value="compA">Shortening, two walls at different speeds</option><option value="ext1">Extension, one moving wall</option><option value="ext2">Extension, two moving walls</option><option value="extA">Extension, two walls at different speeds</option></select></label>
+        <label class="tectOnly">Moving walls hold the layers down to<select data-k="model.pushTo" id="pushSel"></select></label>
+        <label class="tectOnly"><span id="lvWall">Engine speed per wall (mm/h)</span><input class="n" data-k="model.vWall"></label>
+        <label class="asymOnly">Right wall speed (mm/h)<input class="n" data-k="model.vWall2"></label>
         <label class="tectOnly">Engine range (mm/h) · min / max<span class="tri" style="grid-template-columns:1fr 1fr"><input class="n" data-k="model.vMin" style="border-color:var(--line);background:var(--surface)"><input class="n" data-k="model.vMax" style="border-color:var(--line);background:var(--surface)"></span></label>
         <label>Viscous layer under the brittle one<select data-k="model.couple"><option value="pure">Deforms with it (pure shear)</option><option value="detach">Basal detachment (oil, simple shear)</option></select></label>
         <label>Viscosities you can build and couple (Pa s) · min / max<span class="tri" style="grid-template-columns:1fr 1fr"><input class="n" data-k="model.etaLo"><input class="n" data-k="model.etaHi" style="border-color:var(--line);background:var(--surface)"></span></label>
@@ -552,31 +557,56 @@ const EXAMPLE={
 const INV0=['korasilon_m_20000000_r','silicone_oil_1200','sand','beads'];
 const FAVR=['diabase_caristan_1982','maryland_strong_diabase_mackwell_et_al_1998','columbia_weak_diabase_mackwell_et_al_1998','mafic_granulite_wilks_and_carter_1990','dry_anorthite_rybacki_dresen_2000','wet_anorthite_rybacki_dresen_2000','dry_olivine_hirth_kohlstedt_2003','wet_olivine_1_hirth_kohlstedt_2003','dry_eclogite_zhang_green_2007','wet_quartzite_hirth_et_al_2001'];
 // Other planets: same lab (box, base oil, scale), a plausible lithosphere each. Lab viscosities are fitted on loading.
-function mkExample(o){const E=JSON.parse(JSON.stringify(EXAMPLE));Object.assign(E.nat,o.nat);Object.assign(E.model,o.model||{});E.bodies=o.bodies||[];
+function mkExample(o){const E=JSON.parse(JSON.stringify(EXAMPLE));E.ui=Object.assign({},E.ui,{simGrid:'detailed',simWalls:o.model&&o.model.tect&&o.model.tect!=='none'?'lab':'closed'});Object.assign(E.nat,o.nat);Object.assign(E.model,o.model||{});E.bodies=o.bodies||[];
   o.layers.forEach((l,i)=>{const L=E.layers[i];delete L.peiFrom;delete L.blend;Object.assign(L,l);});const ra=E.layers[3].rho;
-  E.layers.forEach((L,i)=>{if(i===0)return;if(i<3){L.rhoM=Math.round(L.rho*970/ra);L.etaM=0;L.mat='custom';}});return E;}
+  E.layers.forEach((L,i)=>{if(i===0)return;if(i<3){L.rhoM=Math.round(L.rho*970/ra);L.etaM=0;L.mat='custom';}});
+  // brittle top layer: lighter than the fluids below, as in the published set-ups (sand is the lightest layer there)
+  if(o.lightBrittle){const L=E.layers[0];Object.assign(L,{rhoM:Math.round(L.rho*970/ra),mat:'custom',etaM:0,phiM:36,phiR:31,CM:10,lkM:true,lkR:true,blend:`light granular mix at ${Math.round(L.rho*970/ra)} kg/m³ (e.g. sand with hollow glass microspheres): measure its density, friction angle and cohesion`});}// bodies and weak zones get the model density of the layer they sit in
+  E.bodies.forEach(b=>{if(b.shape==='zone'){let top=E.layers.reduce((a,L)=>a+L.h,0)/E.model.kmPerCm;const zc=b.zref==='top'?top-b.z:b.z;for(const L of E.layers){const z0=top-L.h/E.model.kmPerCm;if(zc>=z0){b.rhoM=L.rhoM;break;}top=z0;}}});return E;}
 const EXAMPLES={venus:()=>EXAMPLE,
- earth:()=>mkExample({nat:{planet:'Earth',g:9.81,Ts:288,Tp:1600,Gmin:10,G:12,Gmax:20,emin:1e-15,e:1e-14,emax:1e-13,regime:'0.75'},model:{tect:'ext2',vWall:5},layers:[
-  {name:'Upper crust',rock:'wet_quartzite_hirth_et_al_2001',hMin:8,h:10,hMax:15,rho:2700,d:1},{name:'Lower crust',rock:'felsic_granulite_wilks_and_carter_1990',hMin:15,h:20,hMax:30,rho:2900,d:1},
-  {name:'Lithospheric mantle',rock:'wet_olivine_1_hirth_kohlstedt_2003',hMin:60,h:83,hMax:120,rho:3300,d:3},{name:'Asthenosphere',rock:'wet_olivine_1_hirth_kohlstedt_2003',hMin:150,h:200,hMax:300,rho:3250,d:3}]}),
- mars:()=>mkExample({nat:{planet:'Mars',g:3.71,Ts:215,Tp:1600,Gmin:8,G:15,Gmax:25,emin:1e-16,e:1e-14,emax:1e-13,regime:'3'},model:{tect:'comp1',vWall:5},bodies:[{name:'Plume',shape:'sphere',zref:'floor',x:0,y:0,z:2,r:1.5,h:3,lx:3,ly:3,lz:3,rhoM:938,etaM:1.03e4,rhoN:0}],layers:[
+ // Plate experiments follow the published lithosphere-scale set-ups: brittle sand on viscous lower crust and mantle
+ // lithosphere, floating on a much weaker fluid; the walls move the plates only, and a weak zone localises deformation.
+ // Collision: Luth et al. (2010), Willingshofer et al. (2013): one moving wall, ~45° weak plate boundary in the mantle lithosphere, 0.5 cm/h.
+ // Rift: Brun & Beslier (1996), Zwaan & Schreurs (2023): sidewalls holding the lithosphere move apart, a linear weak seed in the mantle lithosphere.
+ earth:()=>mkExample({lightBrittle:true,nat:{planet:'Earth',g:9.81,Ts:288,Tp:1600,Gmin:10,G:12,Gmax:20,emin:1e-15,e:1e-14,emax:1e-13,regime:'3'},model:{tect:'comp1',vWall:5,pushTo:2},layers:PLATES('Earth'),
+  bodies:[{name:'Plate boundary',shape:'zone',zref:'top',x:0,y:0,z:2,h:4,thk:1,dip:45,rhoM:1000,etaM:2e3,rhoN:0}]}),
+ rift:()=>mkExample({lightBrittle:true,nat:{planet:'Earth',g:9.81,Ts:288,Tp:1600,Gmin:10,G:12,Gmax:20,emin:1e-15,e:1e-14,emax:1e-13,regime:'0.75'},model:{tect:'ext2',vWall:2.5,pushTo:2},layers:PLATES('Earth'),
+  bodies:[{name:'Rift seed',shape:'zone',zref:'top',x:0,y:0,z:2,h:4,thk:1,dip:90,rhoM:1000,etaM:2e3,rhoN:0}]}),
+ mars:()=>mkExample({nat:{planet:'Mars',g:3.71,Ts:215,Tp:1600,Gmin:8,G:15,Gmax:25,emin:1e-16,e:1e-14,emax:1e-13,regime:'3'},model:{tect:'none'},bodies:[{name:'Plume',shape:'sphere',zref:'floor',x:0,y:0,z:2,r:1.5,h:3,lx:3,ly:3,lz:3,rhoM:938,etaM:1.03e4,rhoN:0}],layers:[
   {name:'Upper crust',rock:'maryland_strong_diabase_mackwell_et_al_1998',hMin:10,h:20,hMax:30,rho:2900,d:1},{name:'Lower crust',rock:'diabase_caristan_1982',hMin:20,h:40,hMax:50,rho:3000,d:1},
   {name:'Lithospheric mantle',rock:'dry_olivine_hirth_kohlstedt_2003',hMin:25,h:35,hMax:80,rho:3400,d:3},{name:'Asthenosphere',rock:'dry_olivine_hirth_kohlstedt_2003',hMin:200,h:300,hMax:400,rho:3350,d:3}]}),
- mercury:()=>mkExample({nat:{planet:'Mercury',g:3.70,Ts:440,Tp:1650,Gmin:6,G:10,Gmax:20,emin:1e-16,e:1e-15,emax:1e-14,regime:'3'},model:{tect:'comp2',vWall:5},layers:[
-  {name:'Upper crust',rock:'maryland_strong_diabase_mackwell_et_al_1998',hMin:10,h:15,hMax:20,rho:2900,d:1},{name:'Lower crust',rock:'diabase_caristan_1982',hMin:10,h:20,hMax:30,rho:3000,d:1},
-  {name:'Lithospheric mantle',rock:'dry_olivine_hirth_kohlstedt_2003',hMin:60,h:91,hMax:120,rho:3300,d:3},{name:'Asthenosphere',rock:'dry_olivine_hirth_kohlstedt_2003',hMin:150,h:250,hMax:300,rho:3250,d:3}]}),
- moon:()=>mkExample({nat:{planet:'Moon',g:1.62,Ts:250,Tp:1600,Gmin:6,G:15,Gmax:30,emin:1e-16,e:1e-15,emax:1e-14,regime:'3'},model:{tect:'comp1',vWall:5},layers:[
-  {name:'Upper crust',rock:'dry_anorthite_rybacki_dresen_2000',hMin:10,h:20,hMax:30,rho:2550,d:1},{name:'Lower crust',rock:'dry_anorthite_rybacki_dresen_2000',hMin:10,h:15,hMax:30,rho:2800,d:1},
-  {name:'Lithospheric mantle',rock:'dry_olivine_hirth_kohlstedt_2003',hMin:40,h:57,hMax:100,rho:3300,d:3},{name:'Asthenosphere',rock:'dry_olivine_hirth_kohlstedt_2003',hMin:150,h:250,hMax:300,rho:3250,d:3}]})};
+ // Sandbox thrust wedges: coloured sand on a rigid floor pushed by a wall over the full height (critical-taper wedge);
+ // a weak frictional base (glass beads) or a viscous base (silicone, as salt) as the detachment. Costa & Vendeville (2002):
+ // above a weak viscous décollement folds and thrusts propagate back and forth instead of piggy-back, with lower taper.
+ wedge:()=>SANDBOX(false),wedgeV:()=>SANDBOX(true),
+ mercury:()=>mkExample({lightBrittle:true,nat:{planet:'Mercury',g:3.70,Ts:440,Tp:1650,Gmin:6,G:10,Gmax:20,emin:1e-16,e:1e-15,emax:1e-14,regime:'3'},model:{tect:'comp2',vWall:2.5,pushTo:2},layers:PLATES('Mercury'),
+  bodies:[{name:'Thrust fault',shape:'zone',zref:'top',x:-3,y:0,z:1,h:2,thk:0.8,dip:30,rhoM:1000,etaM:2e3,rhoN:0}]}),
+ moon:()=>mkExample({lightBrittle:true,nat:{planet:'Moon',g:1.62,Ts:250,Tp:1600,Gmin:6,G:15,Gmax:30,emin:1e-16,e:1e-15,emax:1e-14,regime:'3'},model:{tect:'comp1',vWall:5,pushTo:2},layers:PLATES('Moon'),
+  bodies:[{name:'Thrust fault',shape:'zone',zref:'top',x:0,y:0,z:1,h:2,thk:0.8,dip:30,rhoM:1000,etaM:2e3,rhoN:0}]})};
+function SANDBOX(visc){const E=JSON.parse(JSON.stringify(EXAMPLE));E.bodies=[];
+  Object.assign(E.nat,{planet:'Earth',g:9.81,Ts:288,Tp:1600,Gmin:20,G:25,Gmax:30,emin:1e-15,e:1e-14,emax:1e-13,regime:'3',C0:0});
+  Object.assign(E.model,{kmPerCm:1,tect:'comp1',vWall:10,vMin:1,vMax:200,push:undefined,Tlab:25});
+  const sand=(nm,h)=>({name:nm,rock:'wet_quartzite_hirth_et_al_2001',hMin:h,h,hMax:h,rho:2400,d:1,mat:'sand',rhoM:1500,etaM:0,phiM:36,phiR:31,CM:10,forceBrittle:true,lkH:true,lkM:true,lkR:true,blend:''});
+  E.layers=visc?[sand('Sand, top',1),sand('Sand, middle',1),sand('Sand, lower',1),
+     {name:'Viscous detachment',rock:'rock_salt_avery_island_low_stress_carter_et_al_1993',hMin:.5,h:.5,hMax:.5,rho:2200,d:5,mat:'korasilon_m_20000000_r',rhoM:970,etaM:2e4,EaM:15.5,T0M:25,lkH:true,lkM:true,lkR:true,blend:''}]
+    :[sand('Sand 1',.75),sand('Sand 2',.75),sand('Sand 3',.75),sand('Sand 4',.75),Object.assign(sand('Basal detachment',.3),{mat:'beads',phiM:22,phiR:20,CM:10})];
+  Object.assign(E.model,visc?{mode:'anchor',anchor:3,pushTo:3}:{mode:'time',myrPerHour:0.1,anchor:0,pushTo:4});
+  E.box={shape:'rect',x:50,y:25,z:30,d:25};E.ui=Object.assign({},E.ui,{simGrid:'detailed',simWalls:'lab'});return E;}
+function PLATES(pl){const ast={mat:'silicone_oil_1200',etaM:1200,EaM:15.5,T0M:25,rhoM:970,lkM:true,lkR:true,lkH:true,blend:''};
+  const L={Earth:[['wet_quartzite_hirth_et_al_2001',20,2700,1],['felsic_granulite_wilks_and_carter_1990',20,2900,1],['wet_olivine_1_hirth_kohlstedt_2003',40,3300,3],['wet_olivine_1_hirth_kohlstedt_2003',200,3250,3]],
+    Mercury:[['maryland_strong_diabase_mackwell_et_al_1998',20,2900,1],['diabase_caristan_1982',20,3000,1],['dry_olivine_hirth_kohlstedt_2003',60,3300,3],['dry_olivine_hirth_kohlstedt_2003',180,3250,3]],
+    Moon:[['dry_anorthite_rybacki_dresen_2000',20,2550,1],['dry_anorthite_rybacki_dresen_2000',20,2800,1],['dry_olivine_hirth_kohlstedt_2003',60,3300,3],['dry_olivine_hirth_kohlstedt_2003',180,3250,3]]}[pl];
+  const nm=['Upper crust','Lower crust','Lithospheric mantle','Asthenosphere'];
+  return L.map(([rock,h,rho,d],i)=>Object.assign({name:nm[i],rock,hMin:h,h,hMax:h,rho,d},i===3?ast:{}));}
 function loadExample(key){const S=hydrate((EXAMPLES[key]||EXAMPLES.venus)());if(key&&key!=='venus')autofitAll(S);return S;}
 const cpM=(m)=>m?{on:true,...m}:null;
 function lawsFor(rock){return{disl:cpM(rock.disl),diff:cpM(rock.diff),pei:cpM(rock.pei)};}
 function hydrate(S){S=JSON.parse(JSON.stringify(S));if(!S.ui)S.ui={cases:false};if(!S.ui.geo)S.ui.geo='h';if(S.ui.loop){S.layers.forEach(L=>{L.ef=1;});}S.ui.loop=false;if(!S.box)S.box={shape:'rect',x:40,y:40,z:16,d:40};if(!S.bodies)S.bodies=[];if(!S.userLaws)S.userLaws=[];
-  for(const[k,v]of Object.entries({tect:'none',vWall:10,vMin:1,vMax:200,couple:'pure',Tlab:20,sig:'rho',rtC:0.5,rtZ0:0.1,kappa:1e-7,etaLo:1e3,etaHi:8e4,fillName:'BaSO4',fillRho:4480,thickName:'Plasticine'}))if(S.model[k]==null)S.model[k]=v;
+  for(const[k,v]of Object.entries({tect:'none',pushTo:-1,vWall2:2,vWall:10,vMin:1,vMax:200,couple:'pure',Tlab:20,sig:'rho',rtC:0.5,rtZ0:0.1,kappa:1e-7,etaLo:1e3,etaHi:8e4,fillName:'BaSO4',fillRho:4480,thickName:'Plasticine'}))if(S.model[k]==null)S.model[k]=v;
   if(!Array.isArray(S.inv))S.inv=[...INV0,...S.layers.map(L=>L.mat).filter(m=>m&&m!=='custom'&&!INV0.includes(m))];if(!Array.isArray(S.favR))S.favR=[...FAVR];if(S.nat.kappa==null)S.nat.kappa=1e-6;if(S.nat.alpha==null)S.nat.alpha=3e-5;
   EXTRA=S.userLaws;
-  S.bodies.forEach(b=>{for(const[k,v]of Object.entries({zref:'floor',shape:'sphere',x:0,y:0,z:5,r:1,h:2,lx:2,ly:2,lz:2,rhoM:1200,etaM:1e4,rhoN:0,alpha:0,EaB:0,fed:false}))if(b[k]==null)b[k]=v;if(b.Tb==null)b.Tb=S.model.Tlab;});
-  S.layers.forEach((L,i)=>{if(!L.mat)L.mat='custom';for(const[k,v]of Object.entries({nM:1,e0M:1e-3,EaM:0,T0M:20,ecritM:0,ef:1,lkH:false,lkM:false,lkR:false,forceBrittle:false,phiM:33,CM:50,sat:'dry',rhoF:1000}))if(L[k]==null)L[k]=v;if(L.open==null)L.open=i===0;
+  S.bodies.forEach(b=>{for(const[k,v]of Object.entries({dip:45,thk:0.6,zref:'floor',shape:'sphere',x:0,y:0,z:5,r:1,h:2,lx:2,ly:2,lz:2,rhoM:1200,etaM:1e4,rhoN:0,alpha:0,EaB:0,fed:false}))if(b[k]==null)b[k]=v;if(b.Tb==null)b.Tb=S.model.Tlab;});
+  S.layers.forEach((L,i)=>{if(!L.mat)L.mat='custom';for(const[k,v]of Object.entries({nM:1,e0M:1e-3,EaM:0,T0M:20,ecritM:0,ef:1,lkH:false,lkM:false,lkR:false,forceBrittle:false,phiM:33,CM:50,sat:'dry',rhoF:1000}))if(L[k]==null)L[k]=v;if(L.phiR==null)L.phiR=L.phiM;if(L.open==null)L.open=i===0;
     if(!L.laws){const r=rockById(L.rock);L.laws=lawsFor(r);if(L.peiFrom){const q=rockById(L.peiFrom);if(q.pei)L.laws.pei=cpM(q.pei);}if(L.w==null)L.w=r.w?r.w.val:1;}
     if(L.laws.pei===undefined)L.laws.pei=null;for(const k of['disl','diff','pei'])if(L.laws[k]&&!L.laws[k].app)L.laws[k].app='axial';if(L.laws.pei&&L.laws.pei.smin==null)L.laws.pei.smin=200;});return S;}
 // ---------- lab materials, geometry, drip, exports ----------
@@ -586,9 +616,15 @@ const matById=id=>MATERIALS.find(m=>m.id===id);
 function matEta(o,edot,Tk){if(!(o.etaM>0))return NaN;const n=o.nM>0?o.nM:1,aT=o.EaM?Math.exp(o.EaM*1e3/R*(1/Tk-1/((o.T0M==null?20:o.T0M)+273.15))):1;return o.etaM*Math.pow(edot/(o.e0M>0?o.e0M:1e-3),1/n-1)*aT;}
 // geometry, all in cm
 const boxArea=B=>B.shape==='rect'?B.x*B.y:Math.PI*B.d*B.d/4;
-const bodyHalf=b=>b.shape==='sphere'?b.r:b.shape==='cyl'?b.h/2:b.lz/2;
+const bodyHalf=b=>b.shape==='sphere'?b.r:b.shape==='cyl'||b.shape==='zone'?b.h/2:b.lz/2;
+// Inclined weak zone (plate boundary, fault or rift seed): a slab across the whole box width in y, centred on (x, z),
+// h high, thk thick across the slab, dipping |dip| degrees towards +x (dip > 0) or −x (dip < 0).
+const zoneGeom=b=>{const d=Math.min(90,Math.max(5,Math.abs(b.dip||45)))*Math.PI/180,sg=(b.dip||45)<0?-1:1,cot=sg*Math.cos(d)/Math.sin(d),w2=b.thk/(2*Math.sin(d));
+  return{cot,w2,z0:b.z-b.h/2,z1:b.z+b.h/2,xc:z=>b.x+(b.z-z)*cot};};
+const inZone=(b,x,z)=>{const g=zoneGeom(b);return z>=g.z0&&z<=g.z1&&Math.abs(x-g.xc(z))<=g.w2;};
 function bodyVolBetween(b,z0,z1){const a=Math.max(z0,b.z-bodyHalf(b)),c=Math.min(z1,b.z+bodyHalf(b));if(c<=a)return 0;
   if(b.shape==='sphere'){const F=u=>Math.PI*(b.r*b.r*u-u*u*u/3);return F(c-b.z)-F(a-b.z);}
+  if(b.shape==='zone')return 2*zoneGeom(b).w2*b.ly*(c-a);
   return(b.shape==='cyl'?Math.PI*b.r*b.r:b.lx*b.ly)*(c-a);}
 const bodyVol=b=>bodyVolBetween(b,-1e9,1e9);
 function layout(S,sc,key){key=key||'h';let top=sc.layers.reduce((a,l)=>a+l[key],0)*100;return sc.layers.map(l=>{const z1=top;top-=l[key]*100;return{z0:Math.abs(top)<1e-9?0:top,z1};});}
@@ -680,19 +716,19 @@ function mcStrength(C,phiDeg,sv,ext){const p=phiDeg*Math.PI/180,sn=Math.sin(p);r
 // For every brittle layer: model strength at its base, the same value taken to nature, and the natural strength there
 // (cohesion + β ρ g z (1 − λ)). Engine: wall speed, bulk strain rate and their natural equivalents.
 // Coupling: integrated brittle strength against the resistance of the viscous layer below, in the lab and in nature.
-function brittleDesign(S,sc,res){const M=S.model,N=S.nat,t=M.tect||'none',moving=t!=='none',ext=t.startsWith('ext'),nw=/2$/.test(t)?2:1,beta=N.regime==='off'?0:+N.regime,nl=N.lam||0,C0=(N.C0||0)*1e6;
+function brittleDesign(S,sc,res){const M=S.model,N=S.nat,t=M.tect||'none',moving=t!=='none',ext=t.startsWith('ext'),nw=/2$/.test(t)?2:/A$/.test(t)?2:1,beta=N.regime==='off'?0:+N.regime,nl=N.lam||0,C0=(N.C0||0)*1e6;
   const rows=[];let svm=0,svn=0,Fm=0,Fn=0,last=-1;
   S.layers.forEach((L,i)=>{const hm=sc.layers[i].h,hn=L.h*1e3;
     if(res.ref.layers[i].allBrittle){const lam=L.sat==='sat'?Math.min(1,(L.rhoF>0?L.rhoF:1000)/L.rhoM):0,phi=L.phiM>0&&L.phiM<89?L.phiM:33,C=L.CM>0?L.CM:0,s0=svm*(1-lam),s1=(svm+L.rhoM*M.g*hm)*(1-lam);
       const top=mcStrength(C,phi,s0,ext),base=mcStrength(C,phi,s1,ext),nt=C0+beta*svn*(1-nl),nb=C0+beta*(svn+L.rho*N.g*hn)*(1-nl);
-      rows.push({i,phi,C,lam,hm,base,mean:(top+base)/2,scaled:base/sc.sigS,natBase:nb,ratio:nb>0?base/sc.sigS/nb:NaN,Creq:C0*sc.sigS,cohShare:base>0?mcStrength(C,phi,0,ext)/base:0,dip:ext?45+phi/2:45-phi/2});
+      rows.push({i,phi,phiR:L.phiR>0&&L.phiR<=phi?L.phiR:phi,C,lam,hm,base,mean:(top+base)/2,scaled:base/sc.sigS,natBase:nb,ratio:nb>0?base/sc.sigS/nb:NaN,Creq:C0*sc.sigS,cohShare:base>0?mcStrength(C,phi,0,ext)/base:0,dip:ext?45+phi/2:45-phi/2});
       Fm+=(top+base)/2*hm;Fn+=(nt+nb)/2*hn;last=i;}
     svm+=L.rhoM*M.g*hm;svn+=L.rho*N.g*hn;});
-  const Lx=(S.box.shape==='rect'?S.box.x:S.box.d)/100,v=moving&&M.vWall>0?M.vWall/3.6e6:0,eM=moving&&Lx>0?nw*v/Lx:sc.em,eN=eM*sc.tS,vReq=Lx>0?sc.em*Lx/nw*3.6e6:NaN,vNat=nw*v/(sc.Ls/sc.tS);
+  const Lx=(S.box.shape==='rect'?S.box.x:S.box.d)/100,v=moving&&M.vWall>0?M.vWall/3.6e6:0,v2=/A$/.test(t)?Math.max(0,+M.vWall2||0)/3.6e6:/2$/.test(t)?v:0,vSum=v+v2,share=vSum>0?v/vSum:1/nw,eM=moving&&Lx>0?vSum/Lx:sc.em,eN=eM*sc.tS,vReq=Lx>0?sc.em*Lx*share*3.6e6:NaN,vNat=vSum/(sc.Ls/sc.tS);
   let cp=null;const j=last+1;
   if(last>=0&&j<S.layers.length&&!res.ref.layers[j].allBrittle){const eta=isFinite(sc.layers[j].yours)?sc.layers[j].yours:sc.layers[j].req,hd=sc.layers[j].h,det=M.couple==='detach',etaN=res.ref.layers[j].rep,hn=S.layers[j].h*1e3,LxN=Lx/sc.Ls;
     const FvM=det?eta*(eM*Lx)/hd*Lx:4*eta*eM*hd,FvN=det?etaN*(eN*LxN)/hn*LxN:4*etaN*eN*hn;cp={j,det,Fm,FvM,Rm:Fm/FvM,Rn:Fn/FvN};}
-  return{t,moving,ext,nw,rows,Lx,v,eM,eN,vReq,vNat,cp};}
+  return{t,moving,ext,nw,rows,Lx,v,v2,vSum,eM,eN,vReq,vNat,cp};}
 // Mixing guide: what to add to the base fluid (the anchor layer's material) to reach a layer's density and viscosity.
 // Density by ideal mixing with the filler; the filler's own thickening by Krieger–Dougherty with maximum packing 0.64.
 function mixGuide(S,sc,res){const M=S.model;if(M.mode!=='anchor')return[];const B=S.layers[sc.ai],r0=B.rhoM,e0=sc.layers[sc.ai].yours,rf=M.fillRho>0?M.fillRho:4480;if(!(r0>0)||!(e0>0)||!isFinite(e0)||!(rf>r0))return[];
@@ -887,8 +923,9 @@ function renderLayers(){
       <label>Eₐ (kJ/mol)<input class="n" data-k="layers.${i}.EaM" value="${L.EaM}"></label><label>η₀ measured at (°C)<input class="n" data-k="layers.${i}.T0M" value="${L.T0M}"></label>
       <label>Newtonian up to (1/s) · 0 = no limit<input class="n" data-k="layers.${i}.ecritM" value="${L.ecritM}"></label></div>
       <p class="hint">n = 1 is Newtonian, above 1 shear-thinning, below 1 shear-thickening.</p></div></details>
-    <div class="grid brit"><label>Internal friction angle (°)<input class="n" data-k="layers.${i}.phiM" value="${L.phiM}"></label><label>Cohesion (Pa)<input class="n" data-k="layers.${i}.CM" value="${L.CM}"></label>
+    <div class="grid brit"><label>Peak friction angle (°)<input class="n" data-k="layers.${i}.phiM" value="${L.phiM}"></label><label>Stable friction angle (°) · after slip<input class="n" data-k="layers.${i}.phiR" value="${L.phiR}"></label><label>Cohesion (Pa)<input class="n" data-k="layers.${i}.CM" value="${L.CM}"></label>
       <label>Pore space<select data-k="layers.${i}.sat"><option value="dry" ${L.sat!=='sat'?'selected':''}>Dry</option><option value="sat" ${L.sat==='sat'?'selected':''}>Saturated with fluid</option></select></label><label>Pore fluid density (kg/m³)<input class="n" data-k="layers.${i}.rhoF" value="${L.rhoF}"></label></div>
+    <p class="hint brit">The simulation treats this layer as Drucker–Prager: it yields at C cos φ + P sin φ (P from the overburden), and φ drops from the peak to the stable angle as slip accumulates (plastic strain 0.5 to 1), which localises faults as in sand.</p>
     <span class="sub">In nature</span>
     <label>Rheology<select data-k="layers.${i}.rock" data-rock="1">${rockOpts(L)}</select></label>
     <label>Thickness (km) · min / reference / max${L.lkH?' · follows the locked model thickness':''}<span class="tri"><input class="n" data-k="layers.${i}.hMin" value="${L.hMin}" ${L.lkH?'disabled':''}><input class="n" data-k="layers.${i}.h" value="${L.h}" ${L.lkH?'disabled':''}><input class="n" data-k="layers.${i}.hMax" value="${L.hMax}" ${L.lkH?'disabled':''}></span></label>
@@ -921,13 +958,15 @@ function openPick(kind,i){PICK={kind,i};$('pickT').textContent=kind==='rock'?'Ch
 function fillPick(){const q=$('pickQ').value.trim().toLowerCase(),items=PICK.kind==='rock'?[...ROCKS,...S.userLaws].filter(r=>r.id!=='custom').map(r=>({id:r.id,a:r.name,b:r.ref||''})):MATERIALS.map(m=>({id:m.id,a:m.name,b:(m.kind==='granular'?'granular':sci(m.eta0)+' Pa s')+' · '+m.rho+' kg/m³'}));
   $('pickL').innerHTML=items.filter(x=>!q||(x.a+' '+x.b).toLowerCase().includes(q)).map(x=>`<button class="ghost" data-pick="${x.id}"><b>${esc(x.a)}</b><span class="hint">${esc(x.b)}</span></button>`).join('')||'<p class="hint">Nothing found.</p>';}
 let LASTBR=null;
-function fillStatic(){fillInv();fillFitSel();
+function fillPush(){const e=$('pushSel');if(!e)return;const n=S.layers.length;if(!(S.model.pushTo>=0&&S.model.pushTo<n))S.model.pushTo=Math.max(0,n-2);
+  e.innerHTML=S.layers.map((L,i)=>`<option value="${i}" ${i===S.model.pushTo?'selected':''}>base of ${esc(L.name)}${i===n-1?' (whole stack on the rigid floor: sandbox)':i===n-2?' (plates; the layer below flows under the walls)':''}</option>`).join('');}
+function fillStatic(){fillInv();fillFitSel();fillPush();
   $('planet').innerHTML=Object.keys(PLANETS).map(p=>`<option>${p}</option>`).join('');$('planet').value=S.nat.planet||'Custom';
   document.querySelectorAll('#inputs>section [data-k]').forEach(el=>{if(el.closest('#layers')||el.closest('#bodies'))return;if(el.type==='checkbox')return;const v=getPath(el.dataset.k);if(v!=null)el.value=v;paint(el);});
   document.querySelectorAll('[data-logk]').forEach(el=>{const v=getPath(el.dataset.logk);if(v>0){el.value=Math.log10(v);paint(el);}});
   $('sigSel').innerHTML='<option value="rho">Density ratio of the anchor layer</option>'+S.layers.slice(0,-1).map((L,i)=>`<option value="d${i}">Contrast: ${esc(L.name)} / ${esc(S.layers[i+1].name)}</option>`).join('');$('sigSel').value=S.model.sig;if($('sigSel').value!==S.model.sig){S.model.sig='rho';$('sigSel').value='rho';}
   for(const k of['model.fillName','model.thickName']){const e=document.querySelector(`[data-k="${k}"]`);if(e)e.value=getPath(k);}
-  $('uiCases').checked=!!(S.ui&&S.ui.cases);$('uiGeo').value=S.ui.geo;$('lAnchor').style.display=S.model.mode==='anchor'?'':'none';$('lTime').style.display=S.model.mode==='time'?'':'none';document.querySelectorAll('.tectOnly').forEach(e=>e.style.display=S.model.tect&&S.model.tect!=='none'?'':'none');
+  $('uiCases').checked=!!(S.ui&&S.ui.cases);$('uiGeo').value=S.ui.geo;$('lAnchor').style.display=S.model.mode==='anchor'?'':'none';$('lTime').style.display=S.model.mode==='time'?'':'none';document.querySelectorAll('.tectOnly').forEach(e=>e.style.display=S.model.tect&&S.model.tect!=='none'?'':'none');document.querySelectorAll('.asymOnly').forEach(e=>e.style.display=/A$/.test(S.model.tect||'')?'':'none');{const l=$('lvWall');if(l)l.textContent=/A$/.test(S.model.tect||'')?'Left wall speed (mm/h)':/1$/.test(S.model.tect||'')?'Engine speed, left wall (mm/h)':'Engine speed per wall (mm/h)';}
 }
 const paint=el=>{if(el&&el.type==='range')el.style.setProperty('--p',((el.value-el.min)/(el.max-el.min)*100)+'%');};
 function onInput(ev){
@@ -953,6 +992,7 @@ function onInput(ev){
   if(el.dataset.mat){const L=S.layers[+k.split('.')[1]],m=matById(v);L.blend='';L.lkM=true;if(m&&m.kind==='granular'){if(m.phi>0)L.phiM=m.phi;if(m.C!=null)L.CM=m.C;}if(m){L.rhoM=m.rho;L.etaM=m.eta0;L.nM=m.n;L.e0M=m.e0;L.EaM=m.Ea;L.T0M=m.T0;L.ecritM=m.ecrit||0;}renderLayers();}
   if(el.dataset.bshape)renderBodies();
   if(/^layers\.\d+\.etaM$/.test(k)&&ev.type==='input')S.layers[+k.split('.')[1]].blend='';
+  if(k==='model.tect'){S.ui.simWalls=v==='none'?'closed':'lab';const w=document.querySelector('#slst-panel [data-s="walls"]');if(w)w._user=false;}
   if(k==='model.mode'||k==='model.tect')fillStatic();
   if(/\.name$/.test(k)){const a=$('anchorSel');a.innerHTML=S.layers.map((L,i)=>`<option value="${i}">${esc(L.name)}</option>`).join('');a.value=S.model.anchor;}
   if(k==='nat.g'||k==='nat.Ts'){S.nat.planet='Custom';$('planet').value='Custom';}
@@ -995,7 +1035,7 @@ $('results').addEventListener('click',e=>{const u=e.target.closest('button[data-
   else if(id==='dens'){const kept=[];S.layers.forEach((L,i)=>{if(L.lkR)kept.push(L.name);else L.rhoM=Math.round(sc.layers[i].rhoReq);});toast('Model densities set'+(kept.length?'; locked and left alone: '+kept.join(', '):''));}
   else if(id==='boxfit'){S.box.z=Math.ceil(GEO.lay[0].z1+1);toast('Box height set');}
   else if(id==='scalefit'){S.model.kmPerCm=Math.ceil(S.model.kmPerCm*GEO.lay[0].z1/(S.box.z*.95));toast('Length scale set');}
-  else if(id==='autofit'){doAutofit();return;}else if(id==='rangefit'){const q=sc.layers.filter((l,i)=>!LAST.res.ref.layers[i].allBrittle&&l.req>0&&isFinite(l.req)).map(l=>l.req);if(q.length){S.model.etaLo=+Math.min(S.model.etaLo,Math.min(...q)).toPrecision(2);S.model.etaHi=+Math.max(S.model.etaHi,Math.max(...q)*1.001).toPrecision(2);toast(`Working range is now ${sci(S.model.etaLo)}–${sci(S.model.etaHi)} Pa s`);}}else if(id==='vfit'){const b=brittleDesign(S,sc,LAST.res);if(b.vReq>0){S.model.vWall=+b.vReq.toPrecision(3);toast(`Engine speed set to ${S.model.vWall} mm/h per wall`);}}else if(id==='regfit'){S.nat.regime=(S.model.tect||'').startsWith('ext')?'0.75':'3';toast('Brittle regime set in the Nature panel');}else if(id==='efreset'){S.layers.forEach(L=>{L.ef=1;});toast('All layers back at the reference strain rate');}
+  else if(id==='autofit'){doAutofit();return;}else if(id==='rangefit'){const q=sc.layers.filter((l,i)=>!LAST.res.ref.layers[i].allBrittle&&l.req>0&&isFinite(l.req)).map(l=>l.req);if(q.length){S.model.etaLo=+Math.min(S.model.etaLo,Math.min(...q)).toPrecision(2);S.model.etaHi=+Math.max(S.model.etaHi,Math.max(...q)*1.001).toPrecision(2);toast(`Working range is now ${sci(S.model.etaLo)}–${sci(S.model.etaHi)} Pa s`);}}else if(id==='vfit'){const b=brittleDesign(S,sc,LAST.res);if(b.vReq>0){const f=b.vReq/S.model.vWall;S.model.vWall=+b.vReq.toPrecision(3);if(/A$/.test(S.model.tect)&&f>0)S.model.vWall2=+(S.model.vWall2*f).toPrecision(3);fillStatic();toast(`Engine speed set to ${S.model.vWall} mm/h${/A$/.test(S.model.tect)?' (left), '+S.model.vWall2+' mm/h (right)':' per wall'}`);}}else if(id==='regfit'){S.nat.regime=(S.model.tect||'').startsWith('ext')?'0.75':'3';toast('Brittle regime set in the Nature panel');}else if(id==='efreset'){S.layers.forEach(L=>{L.ef=1;});toast('All layers back at the reference strain rate');}
   renderLayers();fillStatic();update();});
 // drag a layer by its grip to reorder
 (()=>{const box=$('layers');let drag=null;
@@ -1009,7 +1049,7 @@ $('results').addEventListener('click',e=>{const u=e.target.closest('button[data-
   box.addEventListener('pointerup',end);box.addEventListener('pointercancel',()=>{drag=null;clear();});})();
 $('bAdd').onclick=()=>{if(S.layers.length>=6){toast('Six layers is the limit');return;}{const u=S.userLaws;S.layers.push(hydrate({nat:S.nat,model:S.model,userLaws:u,layers:[{name:'New layer',rock:ROCKS[0].id,hMin:20,h:40,hMax:60,rho:3300,d:3,rhoM:1100,etaM:0}]}).layers[0]);S.userLaws=u;EXTRA=u;}renderLayers();update();};
 const closeMenus=()=>document.querySelectorAll('details.mi[open]').forEach(d=>d.open=false);
-document.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>{const k=b.dataset.ex;S=loadExample(k);FIT=null;drawFit();fillStatic();renderLayers();renderBodies();lib();update();closeMenus();toast(`${k[0].toUpperCase()+k.slice(1)} example loaded`);});
+document.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>{const k=b.dataset.ex;S=loadExample(k);if(window.ScaleLABStokes&&ScaleLABStokes.resetChoices)ScaleLABStokes.resetChoices();FIT=null;drawFit();fillStatic();renderLayers();renderBodies();lib();update();closeMenus();toast(`${k[0].toUpperCase()+k.slice(1)} example loaded`);});
 document.addEventListener('click',e=>{document.querySelectorAll('details.mi[open]').forEach(d=>{if(!d.contains(e.target))d.open=false;});});
 document.querySelectorAll('details.mi').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)document.querySelectorAll('details.mi[open]').forEach(o=>{if(o!==d)o.open=false;});}));
 document.querySelectorAll('[data-fn]').forEach(b=>b.onclick=()=>{const f=b.dataset.fn;closeMenus();
@@ -1021,7 +1061,7 @@ $('bSim').onclick=()=>{const A=window.ScaleLABStokes;if(!A||!A.open){toast('The 
 // the simulation restarts from the new initial state whenever the setup it reads has changed
 let SIMSIG='',SIMT=0;
 function queueSim(){clearTimeout(SIMT);SIMT=setTimeout(()=>{const A=window.ScaleLABStokes;if(!A||!A.isOpen||!LAST||!GEO||!GEO.lay)return;let sig='';
-  try{sig=JSON.stringify([S.box,GEO.lay,S.layers.map(L=>[L.name,L.rhoM]),labEta(S,LAST.sc,LAST.res),S.bodies,S.model.g,LAST.sc.tS]);}catch(e){return;}
+  try{sig=JSON.stringify([S.box,GEO.lay,S.layers.map(L=>[L.name,L.rhoM]),labEta(S,LAST.sc,LAST.res),S.bodies,S.model.g,LAST.sc.tS,S.model.tect,S.model.vWall,S.model.vWall2,S.model.pushTo]);}catch(e){return;}
   if(sig!==SIMSIG){const first=SIMSIG==='';SIMSIG=sig;if(!first&&A.isOpen()){A.refresh();toast('Simulation restarted from the new setup');}}},450);}
 ['bCsv','bSave','bLoad'].forEach(id=>$(id).addEventListener('click',closeMenus));
 function copy(t,msg){const done=()=>toast(msg);if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done).catch(()=>fallbackCopy(t,done));else fallbackCopy(t,done);}
@@ -1116,12 +1156,13 @@ const ckHtml=ck=>ck.map(c=>`<div><span class="pill ${c[0]}">${c[0]==='good'?'OK'
 const fixBtn=(id,label)=>`<button data-fix="${id}">${label}</button>`;
 let LAST=null;
 function update(){
+  S.bodies.forEach(b=>{if(b.shape==='zone'){b.ly=S.box.shape==='rect'?S.box.y:S.box.d;b.y=0;}});
   persist();
   S.layers.forEach((L,i)=>{const a=document.querySelector(`[data-sum="n${i}"]`),b=document.querySelector(`[data-sum="d${i}"]`);
     {const t=document.querySelector(`[data-hm="${i}"]`);if(t&&document.activeElement!==t&&S.model.kmPerCm>0)t.value=num(L.h/S.model.kmPerCm);const dl=document.querySelector(`details.layer[data-li="${i}"]`);if(dl&&LASTBR)dl.classList.toggle('isbrittle',!!LASTBR[i]);}
     {const c=document.querySelector(`[data-sum="e${i}"]`);if(c){const Tl=S.model.Tlab==null?20:S.model.Tlab,y=matEta(L,L.e0M>0?L.e0M:1e-3,Tl+273.15);c.textContent=L.etaM>0&&isFinite(y)&&Math.abs(y/L.etaM-1)>.005?`= ${sci(y,2)} Pa s at ${Tl} °C in the lab; η₀ is given for ${L.T0M} °C (Material rheology)`:'';}}if(a)a.textContent=L.name;if(b){const m=matById(L.mat);b.textContent=`${rockById(L.rock).name} · ${L.h} km${S.model.kmPerCm>0?' · '+num(L.h/S.model.kmPerCm)+' cm':''}${m?' · '+m.name:L.blend?' · blend':''}`;}});
   document.querySelectorAll('[data-hm]').forEach(el=>{if(el!==document.activeElement&&S.model.kmPerCm>0)el.value=num(S.layers[+el.dataset.hm].h/S.model.kmPerCm);});
-  const badBox=!(S.box.z>0&&(S.box.shape==='rect'?S.box.x>0&&S.box.y>0:S.box.d>0))||S.bodies.some(b=>!(b.rhoM>0&&(b.shape==='box'?b.lx>0&&b.ly>0&&b.lz>0:b.r>0&&(b.shape!=='cyl'||b.h>0))));
+  const badBox=!(S.box.z>0&&(S.box.shape==='rect'?S.box.x>0&&S.box.y>0:S.box.d>0))||S.bodies.some(b=>!(b.rhoM>0&&(b.shape==='zone'?b.thk>0&&b.h>0:b.shape==='box'?b.lx>0&&b.ly>0&&b.lz>0:b.r>0&&(b.shape!=='cyl'||b.h>0))));
   const bad=badBox||S.layers.some(L=>!(L.hMin>0&&L.h>0&&L.hMax>0&&L.rho>0&&L.d>0&&L.rhoM>0))||!(S.nat.e>0&&S.nat.emin>0&&S.nat.emax>0&&S.nat.g>0&&S.nat.Ts>0&&S.model.kmPerCm>0&&S.model.g>0&&S.nat.cap>0);
   if(bad){$('tiles').innerHTML='<div class="tile"><span>Input needed</span><b>Check the values</b><small>Thickness, density, grain size, gravity, strain rate, box size and body size must all be positive numbers.</small></div>';return;}
   const res=runAll(S),sc=scaleModel(S,res);LAST={res,sc};queueSim();LASTBR=res.ref.layers.map(l=>l.allBrittle);S.layers.forEach((L,i)=>{const dl=document.querySelector(`details.layer[data-li="${i}"]`);if(dl)dl.classList.toggle('isbrittle',!!LASTBR[i]);});
@@ -1218,12 +1259,12 @@ function renderBodies(){
   const f=(i,k,l)=>`<label>${l}<input class="n" data-k="bodies.${i}.${k}" value="${S.bodies[i][k]}"></label>`;
   $('bodies').innerHTML=S.bodies.map((b,i)=>`<div class="layer" style="--c:var(--ink2)">
     <div class="top"><label>Body name<input data-k="bodies.${i}.name" value="${esc(b.name)}"></label><div class="tools"><button class="ghost" data-bdel="${i}">Remove</button></div></div>
-    <div class="grid"><label>Shape<select data-k="bodies.${i}.shape" data-bshape="1"><option value="sphere" ${b.shape==='sphere'?'selected':''}>Sphere</option><option value="cyl" ${b.shape==='cyl'?'selected':''}>Vertical cylinder</option><option value="box" ${b.shape==='box'?'selected':''}>Box</option></select></label>
-      ${f(i,'x','Centre x (cm)')}${f(i,'y','Centre y (cm)')}</div>
+    <div class="grid"><label>Shape<select data-k="bodies.${i}.shape" data-bshape="1"><option value="sphere" ${b.shape==='sphere'?'selected':''}>Sphere</option><option value="cyl" ${b.shape==='cyl'?'selected':''}>Vertical cylinder</option><option value="box" ${b.shape==='box'?'selected':''}>Box</option><option value="zone" ${b.shape==='zone'?'selected':''}>Inclined weak zone (plate boundary, fault, rift seed)</option></select></label>
+      ${f(i,'x','Centre x (cm)')}${b.shape==='zone'?'':f(i,'y','Centre y (cm)')}</div>
     <div class="grid"><label>Vertical position measured as<select data-k="bodies.${i}.zref" data-bshape="1"><option value="top" ${b.zref==='top'?'selected':''}>Depth below the model surface</option><option value="floor" ${b.zref!=='top'?'selected':''}>Height above the floor</option></select></label>${f(i,'z',b.zref==='top'?'Centre depth (cm)':'Centre height (cm)')}</div>
-    <div class="grid">${b.shape==='sphere'?f(i,'r','Radius (cm)'):b.shape==='cyl'?f(i,'r','Radius (cm)')+f(i,'h','Height (cm)'):f(i,'lx','Size x (cm)')+f(i,'ly','Size y (cm)')+f(i,'lz','Size z (cm)')}
+    <div class="grid">${b.shape==='zone'?f(i,'h','Vertical extent (cm)')+f(i,'thk','Thickness across the zone (cm)')+f(i,'dip','Dip (°): + dips towards +x, − towards −x'):b.shape==='sphere'?f(i,'r','Radius (cm)'):b.shape==='cyl'?f(i,'r','Radius (cm)')+f(i,'h','Height (cm)'):f(i,'lx','Size x (cm)')+f(i,'ly','Size y (cm)')+f(i,'lz','Size z (cm)')}
       ${f(i,'rhoM','Density (kg/m³)')}${f(i,'etaM','Viscosity (Pa s)')}${f(i,'rhoN','Natural density (kg/m³) · 0 = not set')}</div>
-    <details><summary>Temperature (plume or cold drip)</summary><div class="body"><div class="grid">${f(i,'Tb','Start temperature (°C)')}${f(i,'alpha','Thermal expansivity (1/K)')}${f(i,'EaB','Viscosity Eₐ (kJ/mol)')}</div><label style="flex-direction:row;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" data-k="bodies.${i}.fed" ${b.fed?'checked':''} style="width:auto">Heat source stays on (fed plume: the body keeps its temperature)</label><p class="hint">Leave the start temperature at lab temperature for no thermal effect. Silicone oils expand by roughly 9×10⁻⁴ per kelvin (from memory: check your datasheet).</p></div></details></div>`).join('')||'<p class="hint">No bodies. Add one for a drip, a plume source or an inclusion.</p>';
+    ${b.shape==='zone'?'<p class="hint">Spans the whole box in y. Use a viscosity well below the layers it cuts so deformation starts there. In the simulation make it at least about two grid cells thick (Extreme grid: cells about 0.35 cm in a 25 × 30 cm box), or it is smeared out.</p>':''}<details ${b.shape==='zone'?'hidden':''}><summary>Temperature (plume or cold drip)</summary><div class="body"><div class="grid">${f(i,'Tb','Start temperature (°C)')}${f(i,'alpha','Thermal expansivity (1/K)')}${f(i,'EaB','Viscosity Eₐ (kJ/mol)')}</div><label style="flex-direction:row;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" data-k="bodies.${i}.fed" ${b.fed?'checked':''} style="width:auto">Heat source stays on (fed plume: the body keeps its temperature)</label><p class="hint">Leave the start temperature at lab temperature for no thermal effect. Silicone oils expand by roughly 9×10⁻⁴ per kelvin (from memory: check your datasheet).</p></div></details></div>`).join('')||'<p class="hint">No bodies. Add one for a drip, a plume source, an inclusion or an inclined weak zone.</p>';
 }
 $('bodies').addEventListener('click',e=>{const b=e.target.closest('button[data-bdel]');if(!b)return;S.bodies.splice(+b.dataset.bdel,1);renderBodies();update();});
 $('bAddBody').onclick=()=>{if(S.bodies.length>=6){toast('Six bodies is the limit');return;}S.bodies.push({name:'Body '+(S.bodies.length+1),shape:'sphere',zref:'top',x:0,y:0,z:3,r:1,h:2,lx:2,ly:2,lz:2,rhoM:1200,etaM:1e4,rhoN:0,Tb:S.model.Tlab,alpha:0,EaB:0});renderBodies();update();};
@@ -1249,9 +1290,16 @@ function draw3D(){
   c.setLineDash([4,3]);if(rect)prism(0,0,hx,hy,0,B.z,null,0,true,ink);else cyl(0,0,hx,0,B.z,'transparent',0,true,ink);c.setLineDash([]);
   // bodies, far to near
   const bcol=cssv('--ink2');[...GEO.bodies].sort((p,q)=>(p.x*sa+p.y*ca)-(q.x*sa+q.y*ca)).forEach(b=>{
+    if(b.shape==='zone'){const g=zoneGeom(b),q=[[g.xc(g.z1)-g.w2,g.z1],[g.xc(g.z1)+g.w2,g.z1],[g.xc(g.z0)+g.w2,g.z0],[g.xc(g.z0)-g.w2,g.z0]];
+      for(const yy of[hy,-hy])poly(q.map(([x,z])=>P(x,yy,z)),bcol,.45,ink);poly([P(q[0][0],hy,q[0][1]),P(q[1][0],hy,q[1][1]),P(q[1][0],-hy,q[1][1]),P(q[0][0],-hy,q[0][1])],bcol,.35,ink);
+      const t=P(g.xc(g.z1),-hy,g.z1);c.fillStyle=ink;c.textAlign='center';c.fillText(b.name,t[0],t[1]-6);return;}
+    // depth cues: footprint on the stack surface and on the floor, joined by a plumb line through the body
+    {const zs=lay[0].z1,ring=(z,al)=>{const q=P(b.x,b.y,z),rr=Math.max(3,k*Math.min(bodyHalf(b),b.shape==='box'?Math.min(b.lx,b.ly)/2:b.r)*.9);c.beginPath();c.ellipse(q[0],q[1],rr,rr*se,0,0,2*Math.PI);c.globalAlpha=al;c.fillStyle=ink;c.fill();c.globalAlpha=1;c.strokeStyle=ink;c.lineWidth=.9;c.stroke();};
+     ring(0,.12);const a0=P(b.x,b.y,0),a1=P(b.x,b.y,Math.max(zs,b.z+bodyHalf(b)));c.save();c.setLineDash([3,3]);c.strokeStyle=ink;c.globalAlpha=.75;c.lineWidth=1;c.beginPath();c.moveTo(a0[0],a0[1]);c.lineTo(a1[0],a1[1]);c.stroke();c.restore();
+     if(b.z+bodyHalf(b)<zs-1e-6)ring(zs,.18);}
     if(b.shape==='sphere'){const p=P(b.x,b.y,b.z),g=c.createRadialGradient(p[0]-k*b.r*.3,p[1]-k*b.r*.3,k*b.r*.1,p[0],p[1],k*b.r);g.addColorStop(0,cssv('--muted'));g.addColorStop(1,ink);c.beginPath();c.arc(p[0],p[1],k*b.r,0,2*Math.PI);c.globalAlpha=.9;c.fillStyle=g;c.fill();c.globalAlpha=1;}
     else if(b.shape==='cyl')cyl(b.x,b.y,b.r,b.z-b.h/2,b.z+b.h/2,bcol,.9,true,ink);else prism(b.x,b.y,b.lx/2,b.ly/2,b.z-b.lz/2,b.z+b.lz/2,bcol,.9,true,ink);
-    const p=P(b.x,b.y,b.z+bodyHalf(b));c.fillStyle=ink;c.textAlign='center';c.fillText(b.name,p[0],p[1]-5);});
+    {const zs=lay[0].z1,inside=b.z+bodyHalf(b)<zs-1e-6,p=P(b.x,b.y,inside?zs:b.z+bodyHalf(b));c.fillStyle=ink;c.textAlign='center';c.fillText(b.name+(inside?` · ${fx(zs-b.z,1)} cm deep`:''),p[0],p[1]-8);}});
   // labels
   c.textAlign='left';const lx=cx+k*Rr+14;let ly=-1e9;lay.forEach((l,i)=>{const y=Math.max(cy-k*((l.z0+l.z1)/2)*ce,ly+27);ly=y;c.fillStyle=cssv('--s'+(i%6+1));c.fillRect(lx,y-8,8,8);c.fillStyle=ink;c.fillText(S.layers[i].name,lx+12,y);c.fillStyle=line;c.fillText(fx((l.z1-l.z0)*10,1)+' mm',lx+12,y+12);});
   c.fillStyle=cssv('--ink2');c.textAlign='center';c.fillText(rect?`${B.x} × ${B.y} × ${B.z} cm (x × y × z) · drag to rotate`:`⌀ ${B.d} × ${B.z} cm · drag to rotate`,cx,h-8);
@@ -1263,6 +1311,7 @@ function drawSection(){
   c.fillStyle=cssv('--ink2');GEO.bodies.forEach(b=>{const dy=Math.abs(ys-b.y);c.globalAlpha=.92;
     if(b.shape==='sphere'){if(dy<b.r){c.beginPath();c.arc(X(b.x),Y(b.z),k*Math.sqrt(b.r*b.r-dy*dy),0,2*Math.PI);c.fill();}}
     else if(b.shape==='cyl'){if(dy<b.r){const hw=Math.sqrt(b.r*b.r-dy*dy);c.fillRect(X(b.x-hw),Y(b.z+b.h/2),2*k*hw,k*b.h);}}
+    else if(b.shape==='zone'){const g=zoneGeom(b);c.beginPath();c.moveTo(X(g.xc(g.z1)-g.w2),Y(g.z1));c.lineTo(X(g.xc(g.z1)+g.w2),Y(g.z1));c.lineTo(X(g.xc(g.z0)+g.w2),Y(g.z0));c.lineTo(X(g.xc(g.z0)-g.w2),Y(g.z0));c.closePath();c.globalAlpha=.75;c.fill();}
     else if(dy<b.ly/2)c.fillRect(X(b.x-b.lx/2),Y(b.z+b.lz/2),k*b.lx,k*b.lz);c.globalAlpha=1;});
   c.strokeStyle=ink;c.lineWidth=1.2;c.setLineDash([4,3]);c.strokeRect(X(-W/2),Y(B.z),k*W,k*B.z);c.setLineDash([]);
   c.fillStyle=cssv('--ink2');c.textAlign='center';for(const t of niceLin(-W/2,W/2,6)){c.fillText(t,X(t),y0+13);c.fillRect(X(t),y0,1,3);}
@@ -1278,7 +1327,7 @@ const vol=v=>v>=1000?fx(v/1000,2)+' L':fx(v,0)+' cm³',mass=m=>m>=1?fx(m,2)+' kg
 let EXP={};
 function extras(res,sc,ok){
   const lay=layout(S,sc,S.ui.geo),eta=labEta(S,sc,res),B=S.box,W=B.shape==='rect'?B.x:B.d,D=B.shape==='rect'?B.y:B.d,S0=S;GEO={lay,bodies:resolveBodies(S0,lay)};
-  {const S=Object.assign({},S0,{bodies:GEO.bodies});extras2(S,res,sc,ok,lay,eta,B,W,D);}
+  {const S=Object.assign({},S0,{bodies:GEO.bodies.filter(b=>b.shape!=='zone')});extras2(S,res,sc,ok,lay,eta,B,W,D);}
 }
 function drawBrittle(S,res,sc,ok){const b=brittleDesign(S,sc,res),ck=[],N=S.nat,M=S.model,nm=i=>esc(S.layers[i].name);
   $('tBrit').innerHTML=b.rows.length?'<tr><th>Brittle layer</th><th>Thickness (mm)</th><th>Friction angle · cohesion</th><th>Pore space</th><th>Strength at base, model (Pa)</th><th>Taken to nature (MPa)</th><th>Nature at that depth (MPa)</th><th>Model / nature</th><th>Fault dip</th></tr>'+b.rows.map(r=>{const L=S.layers[r.i],m=matById(L.mat);
@@ -1291,9 +1340,9 @@ function drawBrittle(S,res,sc,ok){const b=brittleDesign(S,sc,res),ck=[],N=S.nat,
         else ck.push([f>4?'crit':'warn',`${nm(r.i)}: the model layer is ${fx(f,1)} times too ${r.ratio>1?'strong':'weak'} at its base.`,r.ratio>1?(r.cohShare>.3?`Cohesion makes up ${fx(r.cohShare*100,0)} % of its strength: use a material with less cohesion, or a thicker model layer (larger length scale).`:`Use a material with a lower friction angle, or saturate it to lower the effective stress.`):`Use a material with a higher friction angle or more cohesion.`]);});
       ck.push(['info',`Cohesion: nature's ${fx(N.C0||0,1)} MPa scales to ${sci(b.rows[0].Creq)} Pa in the model; your materials have ${b.rows.map(r=>fx(r.C,0)+' Pa').join(', ')}.`,N.C0>0?'':'With zero natural cohesion any model cohesion is excess; it matters most in thin layers.']);}
     if(b.rows.some(r=>r.lam>0))ck.push(['info','Saturated layers use the effective stress: vertical stress reduced by the pore-fluid pressure, λ = fluid density / bulk density. Damp, partly saturated sand gains capillary cohesion that cannot be predicted: measure it and enter it as cohesion.']);
-    if(b.moving){const Lcm=b.Lx*100,tot=b.nw*M.vWall,cmyr=b.vNat*100*3.15576e7,off=b.eN/N.e;
-      ck.push(['info',`Engine: ${b.nw} wall${b.nw>1?'s':''} at ${fx(M.vWall,1)} mm/h, ${fx(tot,1)} mm/h in total, equal to ${fx(cmyr,cmyr<1?2:1)} cm/yr in nature. Bulk strain rate ${sci(b.eM)} s⁻¹ in the model, ${sci(b.eN)} s⁻¹ in nature. 10 % ${b.ext?'extension':'shortening'} of the ${fx(Lcm,0)} cm box takes ${fx(0.1*Lcm*10/tot,1)} h.`]);
-      if(off>2||off<.5)ck.push(['warn',`At this engine speed nature deforms ${fx(off>1?off:1/off,1)} times ${off>1?'faster':'slower'} than the reference strain rate of ${sci(N.e)} s⁻¹ used for the viscosities.`,`${fx(b.vReq,b.vReq<10?2:1)} mm/h per wall matches it.${fixBtn('vfit','Set engine speed')}`]);
+    if(b.moving){const Lcm=b.Lx*100,tot=b.vSum*3.6e6,cmyr=b.vNat*100*3.15576e7,off=b.eN/N.e;
+      ck.push(['info',`Engine: ${/A$/.test(b.t)?`left wall ${fx(M.vWall,1)} mm/h, right wall ${fx(M.vWall2,1)} mm/h`:`${b.nw} wall${b.nw>1?'s':''} at ${fx(M.vWall,1)} mm/h`}, ${fx(tot,1)} mm/h in total, equal to ${fx(cmyr,cmyr<1?2:1)} cm/yr in nature. Bulk strain rate ${sci(b.eM)} s⁻¹ in the model, ${sci(b.eN)} s⁻¹ in nature. 10 % ${b.ext?'extension':'shortening'} of the ${fx(Lcm,0)} cm box takes ${fx(0.1*Lcm*10/tot,1)} h.`]);
+      if(off>2||off<.5)ck.push(['warn',`At this engine speed nature deforms ${fx(off>1?off:1/off,1)} times ${off>1?'faster':'slower'} than the reference strain rate of ${sci(N.e)} s⁻¹ used for the viscosities.`,`${fx(b.vReq,b.vReq<10?2:1)} mm/h ${/A$/.test(b.t)?'on the left wall, with the right wall in proportion,':'per wall'} matches it.${fixBtn('vfit','Set engine speed')}`]);
       else ck.push(['good',`Engine speed is consistent with the reference strain rate of ${sci(N.e)} s⁻¹.`]);
       if(b.vReq<M.vMin||b.vReq>M.vMax)ck.push(['warn',`The speed that matches the reference strain rate, ${fx(b.vReq,2)} mm/h, is outside your engine range of ${fx(M.vMin,1)}–${fx(M.vMax,0)} mm/h.`,`The time scale comes from the anchor viscosity: a ${b.vReq<M.vMin?'thinner':'stiffer'} base fluid makes the model run ${b.vReq<M.vMin?'faster':'slower'}. Or choose a reference strain rate the engine can reach.`]);}
     if(b.cp){const f=b.cp.Rm/b.cp.Rn,g=f>=1?f:1/f;ck.push([g<=2?'good':'warn',`Brittle to viscous strength (${nm(b.cp.j-1)} over ${nm(b.cp.j)}, ${b.cp.det?'basal detachment':'pure shear'}): ${sci(b.cp.Rm)} in the model, ${sci(b.cp.Rn)} in nature.`,g<=2?'':`The model brittle layer is ${fx(g,1)} times too ${f>1?'strong':'weak'} against the viscous layer. ${f>1?'A faster engine, a stiffer viscous layer or a thinner brittle layer':'A slower engine, a softer viscous layer or a thicker brittle layer'} moves it toward nature.`]);}
@@ -1363,10 +1412,19 @@ function extras2(S,res,sc,ok,lay,eta,B,W,D){drawBrittle(S,res,sc,ok);
 function showExport(){const k=$('expSel').value;$('expTxt').value=k!=='aspect'&&!EXP.ok?'Set the time scale first.':EXP[k]?EXP[k]():'';}
 $('expSel').addEventListener('change',showExport);
 $('bExpCopy').onclick=()=>copy($('expTxt').value,'Export copied');
+// File saves: inside Claude the page asks the viewer through the downloads capability (the frame cannot download itself);
+// elsewhere (GitHub Pages, local) a plain blob link
+window.scaleLabSave=async function(name,text){
+ if(window.claude&&typeof window.claude.use==='function'){
+  let d=null;try{d=await window.claude.use('downloads');}catch(e){d=null;}
+  if(d){const ok=/\.(txt|json|csv|md|html|svg)$/i.test(name)?name:name+'.txt';
+   try{await d.save({filename:ok,data:text});}catch(e){if(e&&e.code&&e.code!=='declined')alert('Could not save '+ok+': '+(e.message||e.code));}return;}
+ }
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},800);
+};
 const framed=(()=>{try{return window.self!==window.top;}catch(e){return true;}})();
-if(framed)$('bExpDl').style.display='none';
 $('libQ').addEventListener('input',lib);$('matQ').addEventListener('input',matLib);
-$('bExpDl').onclick=()=>{const k=$('expSel').value,n={lamem:'scalelab_lamem.jl',aspect:'scalelab_aspect.prm',generic:'scalelab_setup.json'}[k],a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('expTxt').value],{type:'text/plain'}));a.download=n;document.body.appendChild(a);a.click();a.remove();};
+$('bExpDl').onclick=()=>{const k=$('expSel').value,n={lamem:'scalelab_lamem.jl',aspect:'scalelab_aspect.prm',generic:'scalelab_setup.json'}[k];window.scaleLabSave(n,$('expTxt').value);};
 
 // ---------- libraries: in-app law editor, materials ----------
 function matLib(){const q=($('matQ').value||'').toLowerCase().trim(),all=MATERIALS.filter(m=>!q||q.split(/\s+/).every(w=>(m.name+' '+(m.source||'')+' '+m.kind+' '+(m.status||'')).toLowerCase().includes(w)));
@@ -1420,6 +1478,7 @@ const css=`
 .slst-buttons{display:flex;gap:8px;align-items:end;flex:0 0 auto}.slst-toolbar button,.slst-button{min-height:36px;cursor:pointer;border:1px solid var(--slst-line);border-radius:10px;background:#fff;color:#253152;font-weight:650;padding:8px 12px}
 .slst-toolbar button.slst-main,.slst-button.slst-main{background:#4318ff;color:white;border-color:#4318ff}
 .slst-figure{min-width:0;width:100%;background:white;border:1px solid var(--slst-line);border-radius:14px;padding:11px;overflow:hidden}
+.slst-topo{margin-top:10px;border-top:1px solid var(--slst-line);padding-top:8px;font-size:12px;color:#4d5d7a}.slst-topo-h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.slst-topo-h b{color:#1b2559;font-weight:600}.slst-schem{color:#a14b00}.slst-schem b{color:#a14b00}.slst-topo-h .slst-mini{margin-left:auto;padding:3px 9px;font-size:11px;border-radius:8px}.slst-topo svg{display:block;width:80%;height:150px;margin:0 auto}.slst-topo-leg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px;min-height:34px;font-variant-numeric:tabular-nums}.slst-topo-leg i{display:inline-block;width:14px;height:2px;margin-right:5px;vertical-align:middle}
 .slst-figure canvas{width:100%;height:auto;display:block;max-width:none;min-width:0;background:white;image-rendering:auto}
 .slst-legend{display:flex;flex-wrap:wrap;gap:11px;margin:9px 0 4px;color:var(--slst-muted);font-size:11px}
 .slst-key{display:flex;align-items:center;gap:5px;white-space:nowrap}.slst-key i{display:inline-block;width:12px;height:12px;border-radius:3px}
@@ -1432,7 +1491,7 @@ const css=`
 .slst-gradient{height:12px;border-radius:6px;border:1px solid rgba(37,53,82,.15)}
 .slst-barvalues{display:flex;justify-content:space-between;margin-top:2px;font-variant-numeric:tabular-nums}
 .slst-toolbar [data-s="yield"]:disabled{background:#edf1f7;color:#a3acb9}
-@media(max-width:580px){.slst-toolbar label{min-width:95px;max-width:none}.slst-figure{padding:4px}.slst-stats{gap:6px 10px}}
+@media(max-width:580px){.slst-toolbar label{min-width:95px;max-width:none}.slst-figure{padding:4px}.slst-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:6px 10px;font-variant-numeric:tabular-nums}}
 `;
 function addStyle(){if(document.getElementById('slst-css'))return;const e=document.createElement('style');e.id='slst-css';e.textContent=css;document.head.appendChild(e)}
 
@@ -1445,9 +1504,9 @@ class Stokes2D {
   this.p=p;this.W=p.widthCm/100;this.boxH=p.heightCm/100;this.H=(p.fillHeightCm||p.heightCm)/100;
   if(!(this.H>0&&this.H<=this.boxH+1e-10))throw Error('Filled layer-stack height must not exceed the tank height.');
   this.L=Math.max(this.W,this.H);this.X=this.W/this.L;this.Y=this.H/this.L;
-  const ratio=this.X/this.Y, base={fast:24,balanced:34,detailed:46,extreme:72}[p.quality||'balanced']||34;
-  this.nx=clamp(Math.round(base*Math.max(1,ratio)),18,190);
-  this.ny=clamp(Math.round(base*Math.max(1,1/ratio)),18,190);
+  const ratio=this.X/this.Y, base={fast:32,balanced:44,detailed:58,extreme:84}[p.quality||'balanced']||44;
+  this.nx=clamp(Math.round(base*Math.max(1,ratio)),18,230);
+  this.ny=clamp(Math.round(base*Math.max(1,1/ratio)),18,230);
   this.dx=this.X/this.nx;this.dy=this.Y/this.ny;
   this.n=this.nx*this.ny;this.cols=this.nx+1;this.nn=this.cols*(this.ny+1);
   this.rhoRange=Math.max(...p.materials.map(m=>m.rho))-Math.min(...p.materials.map(m=>m.rho));
@@ -1470,9 +1529,33 @@ class Stokes2D {
   this.ax=new Float64Array(this.nn);this.r=new Float64Array(this.nn);this.z=new Float64Array(this.nn);this.cgP=new Float64Array(this.nn);
   this.U=new Float64Array((this.nx+1)*this.ny);this.V=new Float64Array(this.nx*(this.ny+1));
   this.time=0;this.steps=0;this.maxVelocity=0;this.residual=0;this.iterations=0;this.stalled=false;
-  this.tracers=[];this.initSpectralPreconditioner();this.seed();this.makeProperties();this.solve();this.seedTracers();
+  this.psiBC=new Float64Array(this.nn);this.fixed=new Uint8Array(this.nn);this.setWalls();
+  this.tracers=[];this.initSpectralPreconditioner();this.seed();this.makeProperties();this.solve();this.seedTracers();this.seedLines();
  }
  ind(i,j){return j*this.cols+i}
+ // ScaleLAB build: moving side walls. Material enters (or leaves) through a wall at the wall speed; the stream function
+ // on the boundary carries that flux. Whole stack: the excess leaves through the top of the weak "air" layer, so the
+ // stack can thicken. Lithosphere only: the mantle below flows back through the same wall, no net flux, no air needed.
+ setWalls(){
+  const w=this.p.walls;this.walls=w&&(w.vL||w.vR)?w:null;this.psiBC.fill(0);this.fixed.fill(0);
+  const {nx,ny,cols,dy,L}=this;
+  if(this.walls){const s=1/(this.speedScale*L),zl=w.zLith,zt=Math.max(zl+dy*L,Math.floor(w.zTop/(dy*L)+1e-6)*dy*L),zp=w.vL+w.vR>0&&w.zPiston>zt?Math.min(this.H-2*dy*L,w.zPiston):zt;
+   const F=(v,z)=>{if(!v)return 0;const zz=Math.min(z,zp);if(zl>0&&zl<zt){if(z<zl)return -v*(zt-zl)/zl*z;return -v*(zt-zl)+v*(zz-zl);}return v*zz;};this.wallPsi=(side,z)=>side<0?s*F(w.vL,z):-s*F(w.vR,z);
+   // rows where the pushing wall feeds piston material (shortening only)
+   this.injL=new Uint8Array(ny);this.injR=new Uint8Array(ny);if(w.piston>=0)for(let j=0;j<ny;j++){const z=(j+.5)*dy*L;if(z>zl&&z<zp){if(w.vL>0)this.injL[j]=1;if(w.vR>0)this.injR[j]=1;}}
+   for(let j=0;j<=ny;j++){const z=j*dy*L;this.psiBC[j*cols]=s*F(w.vL,z);this.psiBC[j*cols+nx]=-s*F(w.vR,z);}
+   const a=this.psiBC[ny*cols],b=this.psiBC[ny*cols+nx];for(let i=1;i<nx;i++)this.psiBC[ny*cols+i]=a+(b-a)*i/nx;
+   // the walls hold the plates: no vertical slip at plate level
+   for(let j=1;j<ny;j++){const z=j*dy*L;if(z>=zl-1e-12&&z<=zp+1e-12){this.fixed[j*cols+1]=1;this.fixed[j*cols+nx-1]=1;}}}
+  // glass tank: no slip on the side walls and the floor (the first interior node row/column takes the wall value)
+  if(this.p.noslip){for(let i=1;i<nx;i++)this.fixed[cols+i]=1;const zs=this.p.surfaceCm>0?this.p.surfaceCm/100:Infinity;for(let j=1;j<ny;j++)if(j*dy*L<=zs+1e-12){this.fixed[j*cols+1]=1;this.fixed[j*cols+nx-1]=1;}}
+  for(let j=1;j<ny;j++){this.psiBC[j*cols+1]=this.psiBC[j*cols];this.psiBC[j*cols+nx-1]=this.psiBC[j*cols+nx];}
+  for(let i=2;i<nx-1;i++)if(this.fixed[cols+i])this.psiBC[cols+i]=this.psiBC[i];
+  this.fixedBase=Uint8Array.from(this.fixed);this.anyFixed=this.fixed.some(v=>v);
+  for(let c=0;c<this.nn;c++)if(this.fixed[c])this.psi[c]=this.psiBC[c];
+  for(let j=0;j<=ny;j++){this.psi[j*cols]=this.psiBC[j*cols];this.psi[j*cols+nx]=this.psiBC[j*cols+nx];}
+  for(let i=0;i<=nx;i++){this.psi[i]=this.psiBC[i];this.psi[ny*cols+i]=this.psiBC[ny*cols+i];}
+ }
  seed(){
   const {p,nx,ny,X,Y}=this;
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
@@ -1493,7 +1576,8 @@ class Stokes2D {
      const shift=p.mode==='interface'? (p.fillHeightCm||p.heightCm)*.025*Math.cos(2*Math.PI*x/p.widthCm):0;
      idx=p.layers.findIndex(L=>(z+shift)>=L.bottom && (z+shift)<L.top);
      if(idx<0){let best=0,minD=Infinity;for(let k=0;k<p.layers.length;k++){const L=p.layers[k],d=Math.max(L.bottom-z,z-L.top,0);if(d<minD){minD=d;best=k}}idx=best}
-     if(p.mode==='body'&&p.body){
+     if(p.mode==='body'&&p.bodies)p.bodies.forEach((b,jb)=>{const hit=b.kind==='zone'?(()=>{const d=Math.min(90,Math.max(5,Math.abs(b.dip)))*Math.PI/180,sg=b.dip<0?-1:1,w2=b.thk/(2*Math.sin(d)),xc=b.x+(b.z-z)*sg*Math.cos(d)/Math.sin(d);return Math.abs(z-b.z)<=b.h/2&&Math.abs(x-xc)<=w2;})():(b.rx>0&&b.rz>0&&((x-b.x)**2/b.rx**2+(z-b.z)**2/b.rz**2)<=1);if(hit)idx=b.mat;});
+     else if(p.mode==='body'&&p.body){
       const b=p.body,rx=b.rx,rz=b.rz;
       if(rx>0&&rz>0&&((x-b.x)**2/rx**2+(z-b.z)**2/rz**2)<=1)idx=p.materials.length-1;
      }
@@ -1516,12 +1600,19 @@ class Stokes2D {
    }
    rho[c]=r;
    const base=Math.exp(logE);this.etaBase[c]=base;this.plasticFraction[c]=plasticF;
+  }
+  // lithostatic pressure from the overburden of each column (Pa), for pressure-dependent yield
+  if(plastic&&plastic.dp){if(!this.Plith)this.Plith=new Float64Array(n);const dz=this.H/ny;for(let i=0;i<nx;i++){let P=0;for(let j=ny-1;j>=0;j--){const c=j*nx+i;P+=.5*rho[c]*p.gravity*dz;this.Plith[c]=P;P+=.5*rho[c]*p.gravity*dz;}}}
+  for(let c=0;c<n;c++){
+   const base=this.etaBase[c],plasticF=this.plasticFraction[c];
    let target=base;
    if(yieldCap&&plasticF>0.5){
     // Idealized constant-strength von Mises stress cap, tau_II <= tau_y.
     // eII is in s^-1 and eta is stored relative to the reference viscosity.
     const eps=Math.max(this.strainRate[c],1e-12);
-    const etaYield=plastic.yieldStress/(2*eps*this.refEta);
+    let ty=plastic.yieldStress;
+    if(plastic.dp){const ep=this.noninitialPlasticStrain[c]/Math.max(plasticF,1e-9),soft=clamp((ep-.5)/.5,0,1);let a=0,w=0;for(const k of plastic.indices){const f=arr[k][c],q=plastic.dp[k];if(f>0&&q){const ph=((q.phi-(q.phi-(q.phiR??q.phi))*soft))*Math.PI/180;a+=f*(q.C*Math.cos(ph)+this.Plith[c]*Math.sin(ph));w+=f;}}if(w>0)ty=Math.max(1e-3,a/w);}
+    const etaYield=ty/(2*eps*this.refEta);
     target=Math.min(base,Math.max(base*1e-4,etaYield));
    }
    const old=eta[c]||base;
@@ -1608,9 +1699,11 @@ class Stokes2D {
    y[a-cols]+=t*idyy;y[a+cols]+=t*idyy;
    y[a-1]-=t*idxx;y[a+1]-=t*idxx;
   }
+  if(this.fsOn){const K=this.fsK,idx=1/dx;for(let j=1;j<ny;j++)for(let i=0;i<nx;i++){const k=K[j*nx+i];if(!k)continue;const a=j*cols+i,w=-(x[a+1]-x[a])*idx*k*idx;y[a+1]-=w;y[a]+=w;}}
   // Eliminate fixed-psi boundary unknowns (impermeable box).
   for(let i=0;i<=nx;i++){y[i]=0;y[ny*cols+i]=0;}
   for(let j=1;j<ny;j++){y[j*cols]=0;y[j*cols+nx]=0;}
+  if(this.anyFixed)for(let c=0;c<this.nn;c++)if(this.fixed[c])y[c]=0;
  }
  makeRHS(){
   const {nx,ny,cols,rho,rhoRange,dy}=this;this.b.fill(0);
@@ -1622,8 +1715,26 @@ class Stokes2D {
   }
  }
  dot(a,b){let s=0;for(let j=1;j<this.ny;j++)for(let i=1;i<this.nx;i++){const c=j*this.cols+i;s+=a[c]*b[c]}return s}
+ pistonNodes(){
+  const w=this.walls;if(!w||!(w.piston>=0)||!this.fixedBase)return;const {nx,ny,cols,dy,L}=this,a=this.arr[w.piston];
+  this.fixed.set(this.fixedBase);
+  for(let j=1;j<ny;j++)for(let i=1;i<nx;i++){const k=j*nx+i,f=.25*(a[k]+a[k-1]+a[k-nx]+a[k-nx-1]);if(f>.5){const c=j*cols+i,side=i<nx/2?-1:1;if((side<0&&w.vL>0)||(side>0&&w.vR>0)){this.fixed[c]=1;this.psiBC[c]=this.wallPsi(side,j*dy*L);this.psi[c]=this.psiBC[c];}}}
+  this.anyFixed=true;
+ }
+ // Free-surface stabilisation (Kaus et al. 2010, PEPI 181): the density used for the forcing is the one expected
+ // theta*dt later, rho - theta*dt*w*drho/dz. Only stably stratified faces (density falling upward) are treated
+ // implicitly; that keeps the operator symmetric positive definite for the CG solver. Unstable (drip) interfaces
+ // keep the explicit force.
+ setFreeSurfaceStab(){
+  const {nx,ny,rho,rhoRange,dx}=this,th=this.p.fssaTheta>=0?this.p.fssaTheta:.5;
+  this.fsOn=false;if(!(this.dtFS>0)||!(rhoRange>1e-14)||th<=0)return;
+  if(!this.fsK)this.fsK=new Float64Array((ny+1)*nx);const K=this.fsK;K.fill(0);
+  for(let j=1;j<ny;j++)for(let i=0;i<nx;i++){const d=rho[(j-1)*nx+i]-rho[j*nx+i];if(d>0){K[j*nx+i]=th*this.dtFS*dx*d/rhoRange;this.fsOn=true;}}
+ }
  solve(){
+  this.pistonNodes();
   this.makeProperties(false);
+  this.setFreeSurfaceStab();
   if(!this.solveLinear())return false;
   this.computeStrainRate();
   this.plasticIterations=0;
@@ -1643,15 +1754,16 @@ class Stokes2D {
  }
  solveLinear(){
   this.makeRHS();
-  const bNorm=Math.sqrt(this.dot(this.b,this.b));
+  let bNorm=Math.sqrt(this.dot(this.b,this.b));
+  if(this.walls||this.anyFixed){this.applyA(this.psiBC,this.ax);let q=0;for(let j=1;j<this.ny;j++)for(let i=1;i<this.nx;i++){const c=j*this.cols+i;if(this.fixed[c])continue;const d=this.b[c]-this.ax[c];q+=d*d;}bNorm=Math.sqrt(q);}
   if(!(bNorm>1e-16)||!isnum(this.speedScale)||this.speedScale<=0){
-   this.psi.fill(0);this.U.fill(0);this.V.fill(0);this.maxVelocity=0;this.residual=0;this.iterations=0;return true;
+   this.psi.set(this.psiBC);this.U.fill(0);this.V.fill(0);this.maxVelocity=0;this.residual=0;this.iterations=0;return true;
   }
   this.applyA(this.psi,this.ax);
   for(let j=1;j<this.ny;j++)for(let i=1;i<this.nx;i++){
-   const c=j*this.cols+i;this.r[c]=this.b[c]-this.ax[c];this.cgP[c]=0;
+   const c=j*this.cols+i;this.r[c]=this.fixed[c]?0:this.b[c]-this.ax[c];this.cgP[c]=0;
   }
-  this.spectralPrecondition(this.r,this.z);
+  this.spectralPrecondition(this.r,this.z);if(this.anyFixed)for(let c=0;c<this.nn;c++)if(this.fixed[c])this.z[c]=0;
   this.cgP.set(this.z);
   let rz=this.dot(this.r,this.z),rel=Math.sqrt(this.dot(this.r,this.r))/bNorm;
   const maxIters=this.p.quality==='extreme'?480:this.p.quality==='detailed'?320:260;
@@ -1666,7 +1778,7 @@ class Stokes2D {
    }
    if((it&3)===0||it===maxIters-1)rel=Math.sqrt(this.dot(this.r,this.r))/bNorm;
    if(rel<=3e-4)break;
-   this.spectralPrecondition(this.r,this.z);
+   this.spectralPrecondition(this.r,this.z);if(this.anyFixed)for(let c=0;c<this.nn;c++)if(this.fixed[c])this.z[c]=0;
    const rz1=this.dot(this.r,this.z);
    if(!Number.isFinite(rz1)||rz===0)break;
    const beta=rz1/rz;rz=rz1;
@@ -1721,9 +1833,9 @@ class Stokes2D {
  advectPlasticStrain(dt){
   if(!this.p.plastic||!this.p.plastic.enabled)return;
   const a=this.noninitialPlasticStrain,out=this.plasticScalarNext,tmp=this.advTmp,rhs=this.advRhs;
-  this.fluxRHS(a,rhs);
+  this.fluxRHS(a,rhs,-1);
   for(let c=0;c<this.n;c++)tmp[c]=a[c]+dt*rhs[c];
-  this.fluxRHS(tmp,rhs);
+  this.fluxRHS(tmp,rhs,-1);
   const dtSeconds=dt*this.L/this.speedScale;
   for(let c=0;c<this.n;c++){
    const advected=.5*(a[c]+tmp[c]+dt*rhs[c]);
@@ -1741,6 +1853,27 @@ class Stokes2D {
   const v=this.bilinear(this.V,this.nx,this.ny+1,x/this.dx-.5,y/this.dy);
   return [u,v];
  }
+ seedLines(){
+  // passive marker lines: horizontal lines at layer boundaries and mid-layers, vertical lines across the stack
+  const top=(this.p.surfaceCm>0?this.p.surfaceCm/100:this.H)/this.L,X=this.X,ls=[];
+  const hz=new Set();(this.p.layers||[]).forEach(Lr=>{if(Lr.isAir)return;const b=Lr.bottom/100/this.L,t=Math.min(top,Lr.top/100/this.L);for(const y of [b,(b+t)/2,t])if(y>1e-6&&y<top-1e-6)hz.add(+y.toFixed(6));});
+  if(!hz.size)for(let k=1;k<6;k++)hz.add(top*k/6);hz.add(top*.999);
+  const nseg=60;[...hz].sort((a,b)=>a-b).forEach(y=>{const l=[];for(let i=0;i<=nseg;i++)l.push({x:X*i/nseg,y});ls.push({k:'h',pts:l});});
+  const nv=Math.max(6,Math.round(16*X/Math.max(X,top)));for(let i=1;i<nv;i++){const x=X*i/nv,l=[];for(let j=0;j<=24;j++)l.push({x,y:top*j/24});ls.push({k:'v',pts:l});}
+  this.lines=ls;
+ }
+ advectLines(dt){
+  if(!this.lines)return;const lim=1.2*Math.max(this.dx,this.dy);let total=0;
+  for(const ln of this.lines){const out=[];let prev=null;for(const t of ln.pts){const [ux,uy]=this.velocityAt(t.x,t.y),mx=clamp(t.x+.5*dt*ux,0,this.X),my=clamp(t.y+.5*dt*uy,0,this.Y),[u2,v2]=this.velocityAt(mx,my),q={x:clamp(t.x+dt*u2,0,this.X),y:clamp(t.y+dt*v2,0,this.Y)};
+    if(prev&&total<9000){const d=Math.hypot(q.x-prev.x,q.y-prev.y);if(d>lim){const m=Math.min(4,Math.ceil(d/lim));for(let s=1;s<m;s++)out.push({x:prev.x+(q.x-prev.x)*s/m,y:prev.y+(q.y-prev.y)*s/m});}}out.push(q);prev=q;}
+   ln.pts=out;total+=out.length;}
+ }
+ surface(){
+  // height of the material surface in each column (m): the non-air part of the column
+  // the piston is not part of the surface: columns it occupies are left out (NaN)
+  const a=this.p.airIndex,pk=this.walls&&this.walls.piston>=0?this.walls.piston:-1,h=new Float64Array(this.nx);if(!(a>=0))return null;const dz=this.H/this.ny;
+  for(let i=0;i<this.nx;i++){let s=0,pp=0;for(let j=0;j<this.ny;j++){const c=j*this.nx+i;s+=(1-this.arr[a][c])*dz;if(pk>=0)pp+=this.arr[pk][c];}h[i]=pp>0.3?NaN:s;}return h;
+ }
  seedTracers(){
   this.tracers=[];
   for(let j=1;j<=7;j++)for(let i=1;i<=12;i++){
@@ -1749,7 +1882,8 @@ class Stokes2D {
   }
  }
  minmod3(a,b,c){return (a>0&&b>0&&c>0)?Math.min(a,b,c):(a<0&&b<0&&c<0)?Math.max(a,b,c):0;}
- fluxRHS(a,rhs){
+ fluxRHS(a,rhs,k){
+  const inj=this.walls&&this.walls.piston>=0&&k!==undefined,pv=k===this.walls?.piston?1:0;
   const {nx,ny,dx,dy,U,V,advSx:sx,advSy:sy}=this;
   // MUSCL reconstruction with monotonized-central limiter, zero slopes at walls.
   sx.fill(0);sy.fill(0);
@@ -1763,8 +1897,8 @@ class Stokes2D {
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
    const c=j*nx+i,ul=U[j*(nx+1)+i],ur=U[j*(nx+1)+i+1];
    const vb=V[j*nx+i],vt=V[(j+1)*nx+i];
-   const left=ul>=0?(i?a[c-1]+.5*sx[c-1]:a[c]):a[c]-.5*sx[c];
-   const right=ur>=0?a[c]+.5*sx[c]:(i<nx-1?a[c+1]-.5*sx[c+1]:a[c]);
+   const left=ul>=0?(i?a[c-1]+.5*sx[c-1]:(inj&&this.injL[j]?pv:a[c])):a[c]-.5*sx[c];
+   const right=ur>=0?a[c]+.5*sx[c]:(i<nx-1?a[c+1]-.5*sx[c+1]:(inj&&this.injR[j]?pv:a[c]));
    const bot=vb>=0?(j?a[c-nx]+.5*sy[c-nx]:a[c]):a[c]-.5*sy[c];
    const top=vt>=0?a[c]+.5*sy[c]:(j<ny-1?a[c+nx]-.5*sy[c+nx]:a[c]);
    rhs[c]=-((ur*right-ul*left)/dx+(vt*top-vb*bot)/dy);
@@ -1774,9 +1908,9 @@ class Stokes2D {
   const {arr,newArr,advTmp:tmp,advRhs:rhs}=this;
   for(let k=0;k<arr.length;k++){
    const a=arr[k],out=newArr[k];
-   this.fluxRHS(a,rhs);
+   this.fluxRHS(a,rhs,k);
    for(let c=0;c<this.n;c++)tmp[c]=a[c]+dt*rhs[c];
-   this.fluxRHS(tmp,rhs);
+   this.fluxRHS(tmp,rhs,k);
    for(let c=0;c<this.n;c++)out[c]=.5*(a[c]+tmp[c]+dt*rhs[c]);
   }
   // Roundoff correction; conservative fluxes make the sum unity already.
@@ -1797,16 +1931,18 @@ class Stokes2D {
    maxCfl=Math.max(maxCfl,ur/dx+vr/dy);
   }
   if(!isnum(maxCfl)||maxCfl<=0)return false;
-  const dt=.38/maxCfl;
+  // a free surface over a weak, light air layer oscillates if the step is too long ('drunken sailor'); cap the step
+  // the free-surface stabilisation below was built for the previous step length: grow the step by at most 25 % per step
+  const dt=Math.min(.38/maxCfl,this.p.dtMaxS>0?this.p.dtMaxS*this.speedScale/this.L:Infinity,this.dtFS>0?1.25*this.dtFS:Infinity);
   for(const t of this.tracers){
    const [ux,uy]=this.velocityAt(t.x,t.y);
    const mx=clamp(t.x+.5*dt*ux,0,this.X),my=clamp(t.y+.5*dt*uy,0,this.Y);
    const [ux2,uy2]=this.velocityAt(mx,my);
    t.x=clamp(t.x+dt*ux2,0,this.X);t.y=clamp(t.y+dt*uy2,0,this.Y);
   }
-  this.advectPlasticStrain(dt);
+  this.advectPlasticStrain(dt);this.advectLines(dt);
   this.advect(dt);
-  this.time+=dt*this.L/this.speedScale;this.steps++;
+  this.time+=dt*this.L/this.speedScale;this.steps++;this.dtFS=dt;
   return this.solve();
  }
  getMass(){return this.arr.map(a=>a.reduce((sum,x)=>sum+x,0)*this.dx*this.dy)}
@@ -1814,7 +1950,7 @@ class Stokes2D {
 
 class View {
  constructor(container,presetFactory,opts={}){
-  addStyle();this.host=container;this.getConfig=presetFactory;this.options=opts;this.engine=null;this.playing=false;this.req=0;this.drawBusy=false;this.lastFrame=0;this.mode=opts.defaultOverlay||'tracers';
+  addStyle();this.host=container;this.getConfig=presetFactory;this.options=opts;this.engine=null;this.playing=false;this.req=0;this.drawBusy=false;this.lastFrame=0;this.mode=opts.defaultOverlay||'grid';
   const standalone=!!opts.standalone;
   this.host.classList.add('slst-wrap');
   this.host.innerHTML=`
@@ -1826,14 +1962,16 @@ class View {
    <label>Viscosity ratio <select data-s="etaRatio"><option value="0.3">0.3</option><option value="1">1</option><option value="3" selected>3</option><option value="10">10</option><option value="30">30</option></select></label>`:
    `<label>Experiment <select data-s="preset"><option value="body">Configured body</option><option value="interface">Perturbed layer interfaces</option></select></label>`}
    <label>Display field <select data-s="field"><option value="materials">Materials</option><option value="viscosity">log₁₀ effective viscosity (Pa·s)</option><option value="strain">log₁₀ total strain rate (s⁻¹)</option><option value="plasticRate">log₁₀ plastic strain rate (s⁻¹)</option><option value="plasticStrain">Non-initial plastic strain</option></select></label>
-   <label>Flow overlay <select data-s="overlay"><option value="none">None</option><option value="tracers" selected>Passive tracers</option><option value="streamlines">Streamlines</option><option value="quiver">Quiver (velocity)</option></select></label>
+   <label>Flow overlay <select data-s="overlay"><option value="none">None</option><option value="grid" selected>Deforming marker grid</option><option value="tracers">Passive tracers</option><option value="streamlines">Streamlines</option><option value="quiver">Quiver (velocity)</option></select></label>
    <label>Plastic material <select data-s="plastic"><option value="none">None (viscous)</option></select></label>
    <label>Yield strength τᵧ (Pa) <input data-s="yield" type="number" min="0.001" step="10" value="5" title="Constant laboratory-scale yield stress in Pa; applies only to the selected material"></label>
-   <label>Grid <select data-s="quality"><option value="fast">Fast</option><option value="balanced" selected>Balanced</option><option value="detailed">Detailed</option><option value="extreme">Extreme (slow)</option></select></label>
+   <label>Side walls <select data-s="walls"><option value="closed" selected>Closed (buoyancy only)</option><option value="lab">Moving, from the ScaleLAB engine</option></select></label>
+   <label>Tank walls and floor <select data-s="slip"><option value="noslip" selected>No slip (glass tank)</option><option value="free">Free slip</option></select></label>
+   <label>Grid <select data-s="quality"><option value="fast">Fast</option><option value="balanced">Balanced</option><option value="detailed" selected>Detailed</option><option value="extreme">Extreme (slow)</option></select></label>
    <label>Playback <select data-s="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="3">3×</option></select></label>
    <div class="slst-buttons"><button class="slst-main" data-s="play">▶ Play</button><button data-s="reset">↺ Reset</button><button data-s="csv" title="Download per-cell model fields at the current timestep">↓ CSV</button></div>
   </div>
-  <div class="slst-figure"><canvas data-s="canvas" aria-label="2D physical-aspect-ratio cross-section of the model box"></canvas></div>
+  <div class="slst-figure"><canvas data-s="canvas" aria-label="2D physical-aspect-ratio cross-section of the model box"></canvas><div class="slst-topo" data-s="topoBox"><div class="slst-topo-h"><b>Surface topography</b><span data-s="topoNote"></span><button type="button" data-s="topoCsv" class="slst-mini">↓ Topography CSV</button></div><svg data-s="topo" role="img" aria-label="Change of the surface height along the section over time"></svg><div class="slst-topo-leg" data-s="topoLeg"></div></div></div>
   <div class="slst-legend" data-s="legend"></div>
   <div class="slst-bar" data-s="colorbar" style="display:none"></div>
   <div class="slst-stats" data-s="stats">Loading Stokes solver…</div>
@@ -1846,8 +1984,9 @@ class View {
   this.query('field').onchange=()=>this.draw();
   this.canvas.addEventListener('mousemove',event=>this.probe(event));
   this.canvas.addEventListener('mouseleave',()=>this.query('probe').textContent='Move the pointer over the cross-section to inspect the numerical fields.');
-  for(const k of ['preset','width','height','density','etaRatio','quality','plastic','yield']){const e=this.query(k);if(e)e.addEventListener('change',()=>this.reset());}
+  for(const k of ['preset','walls','slip','width','height','density','etaRatio','quality','plastic','yield']){const e=this.query(k);if(e)e.addEventListener('change',()=>this.reset());}
   this.query('overlay').onchange=()=>{this.mode=this.query('overlay').value;this.draw();};
+  {const b=this.query('topoCsv');if(b)b.onclick=()=>this.topoCSV();}
   this.resize=()=>this.draw();this.ro=typeof ResizeObserver!=='undefined'?new ResizeObserver(this.resize):null;
   if(this.ro)this.ro.observe(this.query('canvas').parentElement);
   this.reset();
@@ -1859,7 +1998,7 @@ class View {
    params.quality=this.query('quality').value;
    const plastics=this.query('plastic'),signature=params.materials.map(m=>m.name).join('|')+(params.brittle?'#'+params.brittle.indices.join(','):'');
    if(plastics.dataset.signature!==signature){
-    const prev=plastics.dataset.signature?plastics.value:(this.options.standalone?'none':'crust');plastics.innerHTML='<option value="none">None (viscous)</option>'+(params.brittle?'<option value="brittle">Brittle layers (from ScaleLAB)</option>':'');
+    const prev=plastics.dataset.signature?plastics.value:(this.options.standalone?'none':'crust');plastics.innerHTML='<option value="none">None (viscous)</option>'+(params.brittle?'<option value="brittle">Brittle layers: Drucker–Prager with strain softening (from ScaleLAB)</option>':'');
     if(params.materials.some(m=>/crust/i.test(m.name)))plastics.innerHTML+='<option value="crust">All crust layers</option>';
     params.materials.forEach((m,i)=>plastics.innerHTML+=`<option value="${i}">${esc(m.name)}</option>`);
     plastics.value=params.brittle?'brittle':Array.from(plastics.options).some(x=>x.value===prev)?prev:(params.materials.some(m=>/crust/i.test(m.name))?'crust':'none');
@@ -1868,12 +2007,12 @@ class View {
    const pl=plastics.value,indices=pl==='brittle'&&params.brittle?params.brittle.indices:pl==='crust'?params.materials.map((m,i)=>/crust/i.test(m.name)?i:-1).filter(i=>i>=0):pl==='none'?[]:[Number(pl)];
    if(pl==='brittle'&&params.brittle)this.query('yield').value=+params.brittle.yieldStress.toPrecision(3);
    const strength=Number(this.query('yield').value);if(pl!=='none'&&!(strength>0))throw Error('Yield strength must be positive.');
-   params.plastic={enabled:indices.length>0,indices,yieldStress:strength};
-   this.query('yield').disabled=!params.plastic.enabled||pl==='brittle';this.query('yield').title=pl==='brittle'?'Taken from the brittle layers in ScaleLAB: half their mean Mohr–Coulomb differential strength':'Constant laboratory-scale yield stress in Pa; applies only to the selected material';
-   this.engine=new Stokes2D(params);this.query('play').disabled=false;
+   params.plastic={enabled:indices.length>0,indices,yieldStress:strength,dp:pl==='brittle'&&params.brittle?params.brittle.dp:null};
+   this.query('yield').disabled=!params.plastic.enabled||pl==='brittle';this.query('yield').title=pl==='brittle'?'Pressure-dependent (Drucker–Prager): C cos φ + P sin φ with each brittle layer’s cohesion and friction angle from ScaleLAB and the lithostatic pressure; φ softens from the peak to the stable angle between plastic strains of 0.5 and 1. The number shown is only the layer average':'Constant laboratory-scale yield stress in Pa; applies only to the selected material';
+   this.engine=new Stokes2D(params);this.topo=null;this.topoLo=0;this.topoHi=0;this.topoEvery=2;this.recordTopo(true);this.query('play').disabled=false;
    this.query('notice').classList.remove('slst-error');
    const ratio=Math.max(...params.materials.map(m=>m.eta))/Math.min(...params.materials.map(m=>m.eta));
-   this.query('notice').textContent=`Variable-viscosity 2D Stokes with conservative material advection and impermeable free-slip walls. ${params.plastic.enabled?'Idealized stress-limited perfect plasticity (damped Picard iteration); cumulative plastic strain starts at zero.':'Viscous (no yielding).'} Quiver arrows show direction and scaled relative speed. No elasticity, temperature evolution, pressure-dependent friction or free surface.${ratio>1e3?' High viscosity contrast (×'+ratio.toExponential(1)+') may require a stronger solver or finer grid.':''} Model is a vertical 2D slice, not a 3D tank solution.`;
+   this.query('notice').textContent=`Variable-viscosity 2D Stokes with conservative material advection; ${params.noslip?'no-slip tank walls and floor (glass)':'free-slip tank walls and floor'}; ${params.airIndex>=0?'a weak, light air layer above the stack gives a free surface':'no headspace, so the top of the stack is a fixed lid'}. ${params.walls?(params.walls.piston>=0?'The moving walls act on the plates only: a stiff grey piston advances into the box at plate level at the engine speed, and the fluid below flows out under it. ':'The moving walls act on the plates only: the plates leave the box with the walls and the fluid below flows in under them. ')+'The calculation window stays fixed, so the region behind a moving wall is not shown. ':'Walls are closed. '}${params.plastic.enabled?'Idealized stress-limited perfect plasticity (damped Picard iteration); cumulative plastic strain starts at zero.':'Viscous (no yielding).'} Quiver arrows show direction and scaled relative speed. No elasticity, temperature evolution, pressure-dependent friction or free surface.${ratio>1e3?' High viscosity contrast (×'+ratio.toExponential(1)+') may require a stronger solver or finer grid.':''} Model is a vertical 2D slice, not a 3D tank solution.`;
    this.query('legend').innerHTML=params.materials.map(m=>`<span class="slst-key"><i style="background:${m.color}"></i>${esc(m.name)}</span>`).join('')+(params.fillHeightCm && params.fillHeightCm<params.heightCm?'<span class="slst-key"><i style="background:#f4f8fd;border:1px solid #c3d0df"></i>Unfilled headspace (not solved)</span>':'');
    this.draw();
   }catch(e){this.engine=null;this.query('play').disabled=true;this.error(e.message);}
@@ -1894,7 +2033,7 @@ class View {
    for(let k=0;k<n;k++)if(!this.engine.step()){
     this.stop();this.query('notice').textContent=this.engine.stalled?'The Stokes residual did not converge sufficiently for this configuration. Try Fast grid or a smaller viscosity contrast.':'No resolvable motion for this density arrangement.';break;
    }
-   this.draw();
+   this.recordTopo(false);this.draw();
   }catch(e){this.stop();this.error('Numerical error: '+e.message);}
   if(this.playing)this.req=requestAnimationFrame(t=>this.frame(t));
  }
@@ -1949,14 +2088,16 @@ class View {
   this.octx.putImageData(this.pixels,0,0);
   ctx.fillStyle='#f4f8fd';ctx.fillRect(left,top,plotW,plotH);
   ctx.imageSmoothingEnabled=true;ctx.drawImage(this.off,left,fluidTop,plotW,fluidH);
-  if(fluidTop>top+.5){ctx.beginPath();ctx.setLineDash([6,4]);ctx.moveTo(left,fluidTop);ctx.lineTo(left+plotW,fluidTop);ctx.strokeStyle='#8b9fb9';ctx.lineWidth=1;ctx.stroke();ctx.setLineDash([]);ctx.font='10px system-ui,sans-serif';ctx.fillStyle='#8799b0';ctx.textAlign='right';ctx.fillText('unfilled headspace',left+plotW-8,top+16);ctx.textAlign='left';}
+  if(fluidTop>top+.5){ctx.beginPath();ctx.setLineDash([6,4]);ctx.moveTo(left,fluidTop);ctx.lineTo(left+plotW,fluidTop);ctx.strokeStyle='#8b9fb9';ctx.lineWidth=1;ctx.stroke();ctx.setLineDash([]);ctx.font='10px system-ui,sans-serif';ctx.fillStyle='#8799b0';ctx.textAlign='right';ctx.fillText('not simulated (open air)',left+plotW-8,top+16);ctx.textAlign='left';}
   ctx.save();ctx.beginPath();ctx.rect(left,top,plotW,plotH);ctx.clip();
   // Draw physically located 0.5-fraction interfaces (no quiver arrows).
   for(let k=0;k<e.arr.length;k++)this.contour(ctx,e,k,left,fluidTop,plotW,fluidH);
+  if(this.mode==='grid')this.drawLines(ctx,e,left,fluidTop,plotW,fluidH);
   if(this.mode==='tracers')this.drawTracers(ctx,e,left,fluidTop,plotW,fluidH);
   if(this.mode==='streamlines')this.drawStreams(ctx,e,left,fluidTop,plotW,fluidH);
   if(this.mode==='quiver')this.drawQuiver(ctx,e,left,fluidTop,plotW,fluidH);
   ctx.restore();
+  try{this.drawTopo();}catch(err){}
   ctx.lineWidth=1;ctx.strokeStyle='#3b4d6c';ctx.strokeRect(left+.5,top+.5,plotW-1,plotH-1);
   ctx.font='12px system-ui,sans-serif';ctx.fillStyle='#344569';
   ctx.textAlign='left';ctx.fillText('Cross-section  •  Tank '+e.p.widthCm.toFixed(1)+' × '+e.p.heightCm.toFixed(1)+' cm',left,17);
@@ -1971,6 +2112,9 @@ class View {
    ctx.fillText((f*e.p.heightCm).toFixed(f===0?0:1),left-9,y+4);
   }
   ctx.save();ctx.translate(12,top+plotH/2);ctx.rotate(-Math.PI/2);ctx.textAlign='center';ctx.fillText('z (cm)',0,0);ctx.restore();
+  if(e.walls){const w=e.walls,zc=(w.profile==='lith'&&w.zLith>0?(w.zLith+w.zTop)/2:w.zTop/2),y=top+plotH*(1-zc/e.boxH);ctx.save();ctx.fillStyle='#4318ff';
+   const arrow=(x,dir)=>{ctx.beginPath();ctx.moveTo(x,y-7);ctx.lineTo(x+dir*11,y);ctx.lineTo(x,y+7);ctx.closePath();ctx.fill();};
+   if(w.vL)arrow(left+3,w.vL>0?1:-1);if(w.vR)arrow(left+plotW-3,w.vR>0?-1:1);ctx.restore();}
   // ScaleLAB build: a plastic field with nothing yielding would be an empty picture; say why instead
   {let mt=0,any=false;for(let c=0;c<e.n;c++){if(e.plasticRate[c]>1e-20)any=true;if(e.plasticFraction[c]>.5)mt=Math.max(mt,2*e.eta[c]*e.refEta*e.strainRate[c]);}
    this._maxTau=mt;
@@ -1982,7 +2126,8 @@ class View {
   const speed=e.maxVelocity>1e-14?`${(e.maxVelocity*3.6e6).toPrecision(3)} mm/h`:'0 mm/h';
   const maxP=Math.max(...e.plasticRate),maxTotal=Math.max(...e.strainRate);
   let maxAccum=0;for(let c=0;c<e.n;c++)if(e.plasticFraction[c]>.15)maxAccum=Math.max(maxAccum,e.noninitialPlasticStrain[c]/e.plasticFraction[c]);
-  this.query('stats').innerHTML=`<span><b>Lab:</b> ${formatTime(e.time)}${alt}</span><span><b>Max |v|:</b> ${speed}</span><span><b>Max ε̇II:</b> ${maxTotal.toExponential(2)} s⁻¹</span><span><b>Max ε̇p:</b> ${maxP.toExponential(2)} s⁻¹</span><span><b>Accum. plastic:</b> ${maxAccum.toPrecision(3)}</span>${e.p.plastic.enabled?`<span><b>Max τ / τᵧ in plastic material:</b> ${(this._maxTau||0).toPrecision(3)} / ${e.p.plastic.yieldStress.toPrecision(3)} Pa</span>`:''}<span><b>Stokes residual:</b> ${(e.residual*100).toFixed(3)}%</span><span><b>Grid:</b> ${e.nx} × ${e.ny}</span>${e.p.plastic.enabled?`<span><b>Nonlinear Δlnη:</b> ${e.nonlinearChange.toFixed(2)}${e.nonlinearChange>.15?" (not fully converged)":""}</span>`:''}`;
+  this.query('stats').innerHTML=`<span><b>Lab:</b> ${formatTime(e.time)}${alt}</span><span><b>Max |v|:</b> ${speed}</span>${e.walls?`<span><b>${e.walls.vL+e.walls.vR>=0?'Shortening':'Extension'}:</b> ${(100*Math.abs(e.walls.vL+e.walls.vR)*e.time/e.W).toFixed(1)} %</span>`:''}<span><b>Max ε̇II:</b> ${maxTotal.toExponential(2)} s⁻¹</span><span><b>Max ε̇p:</b> ${maxP.toExponential(2)} s⁻¹</span><span><b>Accum. plastic:</b> ${maxAccum.toPrecision(3)}</span>${e.p.plastic.enabled?(()=>{let a=0,y=0;for(let c=0;c<e.n;c++)if(e.plasticFraction[c]>.5){a++;if(e.plasticRate[c]>1e-20)y++;}return `<span><b>Yielding:</b> ${a?(100*y/a).toFixed(0):0} % of the plastic material</span><span class="slst-schem" title="The brittle layers are a stiff viscous stand-in capped at the Drucker–Prager yield stress (lithostatic pressure). At this resolution they show where and roughly how the pack thickens or thins, not discrete faults, thrust spacing or a critical taper."><b>Brittle layers:</b> schematic only — no discrete faults or critical taper</span>`;})():''}<span><b>Stokes residual:</b> ${(e.residual*100).toFixed(3)}%</span><span><b>Grid:</b> ${e.nx} × ${e.ny}</span>${e.p.plastic.enabled?`<span><b>Nonlinear Δlnη:</b> ${e.nonlinearChange.toFixed(2)}${e.nonlinearChange>.15?" (not fully converged)":""}</span>`:''}`;
+  {const st=this.query('stats');st.style.minHeight='';const h=st.offsetHeight;if(this.engine!==this._statsEng){this._statsEng=this.engine;this._statsH=0;}this._statsH=Math.max(this._statsH||0,h);st.style.minHeight=this._statsH+'px';}
  }
  probe(event){
   const e=this.engine,g=this.plotGeometry;if(!e||!g)return;
@@ -2037,8 +2182,7 @@ class View {
    const c=j*e.nx+i,eta=e.eta[c]*e.refEta,eps=e.plasticFraction[c]>.15?e.noninitialPlasticStrain[c]/e.plasticFraction[c]:0;
    rows.push([((i+.5)*e.W/e.nx*100),((j+.5)*e.H/e.ny*100),e.rho[c],eta,Math.log10(eta),e.strainRate[c],e.plasticRate[c],eps,e.uCell[c]*e.speedScale,e.vCell[c]*e.speedScale].map(v=>Number(v).toExponential(7)).join(','));
   }
-  const blob=new Blob([rows.join('\n')+'\n'],{type:'text/csv;charset=utf-8'});
-  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`ScaleLAB_fields_step_${e.steps}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  window.scaleLabSave(`ScaleLAB_fields_step_${e.steps}.csv`,rows.join('\n')+'\n');
  }
  contour(ctx,e,material,L,T,W,H){
   const nx=e.nx,ny=e.ny,a=e.arr[material],sx=W/nx,sy=H/ny;
@@ -2055,6 +2199,49 @@ class View {
    for(let k=0;k+1<pts.length;k+=2){ctx.moveTo(...pts[k]);ctx.lineTo(...pts[k+1]);}
   }
   ctx.stroke();
+ }
+ drawLines(ctx,e,L,T,W,H){
+  if(!e.lines)return;ctx.save();ctx.lineWidth=.8;
+  for(const ln of e.lines){ctx.strokeStyle=ln.k==='h'?'rgba(13,27,55,.55)':'rgba(13,27,55,.32)';ctx.beginPath();ln.pts.forEach((t,i)=>{const x=L+W*t.x/e.X,y=T+H*(1-t.y/e.Y);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();}
+  ctx.restore();
+ }
+ recordTopo(force){
+  const e=this.engine;if(!e)return;const h=e.surface();if(!h)return;if(!this.topo)this.topo=[];
+  const last=this.topo[this.topo.length-1];if(!force&&last&&e.steps-last.steps<this.topoEvery)return;
+  this.topo.push({t:e.time,steps:e.steps,h:Float64Array.from(h)});
+  if(this.topo.length>400){this.topo=this.topo.filter((x,i,a)=>i===0||i===a.length-1||i%2===1);this.topoEvery*=2;}
+ }
+ drawTopo(){
+  const e=this.engine,svg=this.query('topo'),note=this.query('topoNote'),leg=this.query('topoLeg');if(!svg)return;
+  if(!e||!this.topo||!this.topo.length){svg.innerHTML='';leg.innerHTML='';note.textContent=e&&!(e.p.airIndex>=0)?'No headspace above the stack: the surface cannot move.':'';return;}
+  const cur=e.surface();if(!cur)return;
+  const W=Math.max(220,Math.round(svg.clientWidth)||420),Hh=150,m={l:53,r:17,t:8,b:30},pw=W-m.l-m.r,ph=Hh-m.t-m.b,h0=this.topo[0].h,nx=e.nx;
+  // the axis only widens during a run, so the line moves against a steady scale
+  let lo=this.topoLo||0,hi=this.topoHi||0;for(let i=0;i<nx;i++){const d=(cur[i]-h0[i])*1000;if(!isFinite(d))continue;lo=Math.min(lo,d);hi=Math.max(hi,d);}
+  this.topoLo=lo;this.topoHi=hi;if(hi-lo<0.5){hi+=.25;lo-=.25;}const pad=(hi-lo)*.08;lo-=pad;hi+=pad;
+  const X=i=>m.l+pw*(i+.5)/nx,Y=d=>m.t+ph*(1-(d-lo)/(hi-lo));
+  const nice=(a,b)=>{const st=Math.pow(10,Math.floor(Math.log10((b-a)/4)));const s2=[1,2,5,10].map(f=>f*st).find(v=>(b-a)/v<=5)||st*10,t=[];for(let v=Math.ceil(a/s2)*s2;v<=b+1e-9;v+=s2)t.push(+v.toPrecision(6));return t;};
+  // the surface comes from cell fractions, so it is stepped at grid scale: smooth over three cells, then draw a cubic (Catmull-Rom) curve
+  const curve=pts=>{let d=`M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;for(let i=0;i<pts.length-1;i++){const p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(pts.length-1,i+2)];
+    d+=`C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)} ${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)} ${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;}return d;};
+  const sm=a=>Array.from(a,(v,i)=>{if(!isFinite(v))return NaN;const l=a[Math.max(0,i-1)],r=a[Math.min(a.length-1,i+1)];return isFinite(l)&&isFinite(r)?(l+2*v+r)/4:v;});
+  let g='';
+  for(const v of nice(lo,hi))g+=`<line x1="${m.l}" x2="${m.l+pw}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v===0?'#8b9fb9':'#e6ebf3'}" stroke-width="1" ${v===0?'stroke-dasharray="4 3"':''}/><text x="${m.l-6}" y="${Y(v)+4}" font-size="10" text-anchor="end" fill="#64748b">${v}</text>`;
+  for(const f of [0,.25,.5,.75,1])g+=`<text x="${m.l+pw*f}" y="${Hh-14}" font-size="10" text-anchor="middle" fill="#64748b">${(f*e.p.widthCm).toFixed(f===0?0:1)}</text>`;
+  g+=`<text x="${m.l+pw/2}" y="${Hh-2}" font-size="10" text-anchor="middle" fill="#64748b">x (cm)</text><text transform="translate(11 ${m.t+ph/2}) rotate(-90)" font-size="10" text-anchor="middle" fill="#64748b">Δz (mm)</text>`;
+  const dz=sm(Array.from(cur,(v,i)=>(v-h0[i])*1000));let seg=[],d='';const flush=()=>{if(seg.length>1)d+=curve(seg);seg=[];};dz.forEach((v,i)=>{if(isFinite(v)&&isFinite(h0[i]))seg.push([X(i),Y(v)]);else flush();});flush();
+  if(d)g+=`<path d="${d}" fill="none" stroke="#4318ff" stroke-width="2"/>`;
+  svg.innerHTML=g;svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`);
+  const ts=e.p.timeScale>0;let mx=-Infinity,mn=Infinity;dz.forEach(v=>{if(isFinite(v)){mx=Math.max(mx,v);mn=Math.min(mn,v);}});
+  leg.innerHTML=`<span><i style="background:#4318ff"></i>now: ${formatTime(e.time)} in the lab${ts?' · '+formatTime(e.time/e.p.timeScale)+' in nature':''}</span><span><i style="background:#8b9fb9"></i>start (Δz = 0)</span><span>${this.topo.length} profiles recorded</span>`;
+  note.textContent=isFinite(mx)?`relative to the start · ${mn.toFixed(1)} to +${mx.toFixed(1)} mm`:'';
+ }
+ topoCSV(){
+  const e=this.engine;if(!e||!this.topo||!this.topo.length)return;this.recordTopo(true);const ts=e.p.timeScale>0,h0=this.topo[0].h;
+  const head=['x_cm',...this.topo.map(s=>`dz_mm_at_lab_s_${s.t.toFixed(1)}${ts?'_nature_Myr_'+(s.t/e.p.timeScale/3.15576e13).toFixed(4):''}`)];
+  const rows=['# ScaleLAB surface topography: change of the surface height relative to the start (mm) along x; empty = covered by the piston',head.join(',')];
+  for(let i=0;i<e.nx;i++)rows.push([((i+.5)*e.W/e.nx*100).toFixed(3),...this.topo.map(s=>{const d=(s.h[i]-h0[i])*1000;return isFinite(d)?d.toFixed(4):'';})].join(','));
+  window.scaleLabSave('scalelab_topography.csv',rows.join('\n')+'\n');
  }
  drawTracers(ctx,e,L,T,W,H){
   ctx.fillStyle='rgba(255,255,255,.82)';ctx.strokeStyle='rgba(13,27,55,.45)';ctx.lineWidth=.55;
@@ -2107,26 +2294,49 @@ function scaleLABConfig(view){
  const height=Math.max(fillHeight,Number(S.box.z)||0);
  const visc=labEta(S,LAST.sc,LAST.res);
  if(!visc||typeof visc.length!=='number'||visc.length<S.layers.length)throw Error('ScaleLAB could not supply effective laboratory viscosities.');
- const finite=[...visc].filter(v=>Number.isFinite(v)&&v>0),stiff=finite.length?Math.max(...finite)*10:1e5;
+ // brittle layers have no viscosity: they get a stand-in stiff enough that they deform only by yielding (faulting)
+ const finite=[...visc].filter(v=>Number.isFinite(v)&&v>0),stiff=finite.length?Math.max(...finite)*300:3e6;
  const layers=S.layers.map((L,i)=>({
   name:L.name||`Layer ${i+1}`,bottom:+GEO.lay[i].z0,top:+GEO.lay[i].z1,
   rho:+L.rhoM,eta:Number.isFinite(+visc[i])&&+visc[i]>0?+visc[i]:stiff,color:PAL[i%PAL.length]
  }));
- const found=GEO.bodies?.[0];
- if(view.query('preset').value==='body'&&!found)view.query('preset').value='interface'; // no body in this setup: fall back to perturbed interfaces
+ const qs=view.query('quality');if(qs&&!qs._hooked){qs._hooked=true;qs.addEventListener('input',()=>{qs._user=true;});}
+ if(qs&&!qs._user)qs.value=S.ui&&S.ui.simGrid?S.ui.simGrid:'detailed';
+ const wsel0=view.query('walls');if(wsel0&&!wsel0._hooked){wsel0._hooked=true;wsel0.addEventListener('input',()=>{wsel0._user=true;});}
+ if(wsel0&&!wsel0._user)wsel0.value=S.ui&&S.ui.simWalls==='lab'&&(S.model.tect||'none')!=='none'?'lab':'closed';
+ const found=GEO.bodies?.[0],ps=view.query('preset');
+ if(!ps._hooked){ps._hooked=true;ps.addEventListener('input',()=>{ps._user=ps.value;});}
+ // a body in the setup is always simulated unless the user chose perturbed interfaces by hand; no body: interfaces
+ ps.value=found&&ps._user!=='interface'?'body':found?ps.value:'interface';
  const preset=view.query('preset').value;
  // brittle layers and their strength come from ScaleLAB: shear yield stress = half the mean differential strength of the layers
  let brittle=null;
- try{if(typeof brittleDesign==='function'){const bd=brittleDesign(S,LAST.sc,LAST.res);if(bd.rows.length){let w=0,t=0;bd.rows.forEach(r=>{w+=r.hm;t+=r.hm*r.mean/2;});if(t>0&&w>0)brittle={indices:bd.rows.map(r=>r.i),yieldStress:t/w};}}}catch(e){}
+ try{if(typeof brittleDesign==='function'){const bd=brittleDesign(S,LAST.sc,LAST.res);if(bd.rows.length){let w=0,t=0;bd.rows.forEach(r=>{w+=r.hm;t+=r.hm*r.mean/2;});const dp={};bd.rows.forEach(r=>{dp[r.i]={phi:r.phi,phiR:r.phiR,C:r.C};});if(t>0&&w>0)brittle={indices:bd.rows.map(r=>r.i),yieldStress:t/w,dp};}}}catch(e){}
  let body=null;
- if(preset==='body'){
-  const b=found,shape=b.shape;
-  const rx=shape==='box'?Number(b.lx)/2:Number(b.r),rz=shape==='box'?Number(b.lz)/2:shape==='cyl'?Number(b.h)/2:Number(b.r);
-  body={x:+b.x,z:+b.z,rx,rz};
- }
+ // moving walls (ScaleLAB engine) hold the plates only: they move the layers down to the chosen base, and the layer
+ // below flows under them, as in a tank where the walls hang into the asthenosphere fluid. A pushing wall feeds a stiff
+ // piston block in at plate level; a retreating wall lets the plates leave and the asthenosphere flow in below.
+ const tect=S.model.tect||'none',wsel=view.query('walls');let walls=null;
+ if(tect!=='none'&&(!wsel||wsel.value==='lab')&&layers.length>1){const sg=tect.startsWith('ext')?-1:1,v1=(+S.model.vWall||0)/3.6e6,v2=/A$/.test(tect)?(+S.model.vWall2||0)/3.6e6:/2$/.test(tect)?v1:0,pt=Math.min(Math.max(0,S.model.pushTo|0),layers.length-1);
+  walls={vL:sg*v1,vR:sg*v2,profile:'lith',zTop:fillHeight/100,zLith:layers[pt].bottom/100,pushTo:pt,piston:-1};
+  // the pushing wall is three times as tall as the layers it pushes, reaching up into the air, so nothing spills over it
+  if(sg>0)walls.zPiston=(layers[pt].bottom+3*(fillHeight-layers[pt].bottom))/100;}
+ // a weak, light air layer above the stack makes the surface free, so topography can form. Only a few cm of it are
+ // simulated (enough for the topography), not the whole headspace, to keep the grid fine where the layers are.
+ let airIndex=-1;const stackTop=fillHeight;
+ if(height>fillHeight+1e-6){const etaMin=finite.length?Math.min(...finite):stiff/1000,hAir=Math.min(height-fillHeight,Math.max(3,0.6*fillHeight,walls&&walls.zPiston?walls.zPiston*100-fillHeight+1.5:0));airIndex=layers.length;
+  layers.push({name:'Air (weak, light)',bottom:fillHeight,top:fillHeight+hAir,rho:1.2,eta:etaMin/10,color:'#e8eef8',isAir:true});}
  const materials=layers.map(({name,rho,eta,color})=>({name,rho,eta,color}));
- if(body){materials.push({name:found.name||'Body',rho:+found.rhoM,eta:+found.etaM,color:BODY});}
- const p={mode:preset,widthCm:width,heightCm:height,fillHeightCm:fillHeight,gravity:+S.model.g,materials,layers,body,
+ if(walls&&walls.vL+walls.vR>0){const pl=layers.slice(0,walls.pushTo+1),hh=pl.reduce((a,L)=>a+(L.top-L.bottom),0);
+  walls.piston=materials.length;materials.push({name:'Piston',rho:pl.reduce((a,L)=>a+L.rho*(L.top-L.bottom),0)/hh,eta:Math.max(...layers.map(L=>L.eta))*30,color:'#9aa3b5'});}
+ let bodies=null;
+ if(preset==='body'){bodies=[];const BC=['#ef5b4c','#d14bd1','#ff9f1c','#2ec4b6','#8b5cf6','#e11d48'];
+  (GEO.bodies||[]).slice(0,12-materials.length).forEach((b,jb)=>{const mat=materials.length;
+   materials.push({name:b.name||'Body',rho:+b.rhoM,eta:+b.etaM>0?+b.etaM:Math.max(...layers.map(L=>L.eta)),color:BC[jb%BC.length]});
+   if(b.shape==='zone')bodies.push({kind:'zone',x:+b.x,z:+b.z,h:+b.h,thk:+b.thk,dip:+b.dip,mat});
+   else bodies.push({kind:'ellipse',x:+b.x,z:+b.z,rx:b.shape==='box'?b.lx/2:+b.r,rz:b.shape==='box'?b.lz/2:b.shape==='cyl'?b.h/2:+b.r,mat});});}
+ const sl=view.query('slip');
+ const p={mode:preset,widthCm:width,heightCm:height,fillHeightCm:airIndex>=0?layers[airIndex].top:fillHeight,surfaceCm:stackTop,airIndex,noslip:!sl||sl.value==='noslip',gravity:+S.model.g,materials,layers,body,bodies,walls,
    timeScale:LAST?.sc?.tS||null,brittle};
  return p;
 }
@@ -2146,6 +2356,8 @@ function mountScaleLAB(){
  const close=()=>{sec.style.display='none';trigger.textContent='▶ Simulate (Stokes)';if(view)view.stop();};
  trigger.addEventListener('click',()=>sec.style.display==='none'?open():close());
  sec.querySelector('#slst-hide').addEventListener('click',close);
+ API.view=()=>view;
+ API.resetChoices=()=>{if(!view)return;const q=k=>view.query(k);['preset','quality','walls'].forEach(k=>{const e=q(k);if(e)e._user=undefined;});};
  API.open=open;API.close=close;API.isOpen=()=>sec.style.display!=='none';API.refresh=()=>{if(view&&sec.style.display!=='none'){view.reset();view.draw();}};
 }
 const API={Stokes2D,View,makeDemo:el=>new View(el,demoConfig,{standalone:true}),mountScaleLAB};

@@ -130,7 +130,8 @@ def main(p):
         pg.click("details.mi >> nth=0 >> summary");pg.wait_for_timeout(100);vis=ev("getComputedStyle(document.querySelector('[data-ex=\"%s\"]')).display!=='none' && document.querySelector('details.mi').open"%k)
         pg.click('[data-ex="%s"]'%k);pg.wait_for_timeout(350);s_=ev("SC()");ys=[y for y,b_ in zip(s_['yours'],s_['br']) if not b_]
         ck(k+' example: loads from the menu, menu closes, planet set',vis and not ev("document.querySelector('details.mi').open") and ev("S.nat.planet").lower()==k,ev("S.nat.planet"))
-        ck(k+' example: base oil anchor at 2e4 and every ductile layer inside the buildable range',ev("S.model.anchor")==3 and abs(s_['yours'][3]-2e4)<1 and min(ys)>=790 and max(ys)<=1.01e5,ys);ok_state(k+' example')
+        anc=1200 if k in ('earth','mercury','moon') else 2e4
+        ck(k+' example: base oil anchor (%g Pa s) and every ductile layer inside the buildable range'%anc,ev("S.model.anchor")==3 and abs(s_['yours'][3]-anc)<1 and min(ys)>=790 and max(ys)<=1.01e5,ys);ok_state(k+' example')
     pg.click("details.mi >> nth=1 >> summary");pg.wait_for_timeout(100);pg.click('[data-fn="go:Validation"]');pg.wait_for_timeout(300)
     ck('Functions menu opens a folded panel',ev("[...document.querySelectorAll('#results details')].find(d=>d.querySelector('h2')&&d.querySelector('h2').textContent.trim()==='Validation').open"))
     pg.click("details.mi >> nth=1 >> summary");pg.wait_for_timeout(100);pg.click('[data-fn="scan"]');pg.wait_for_timeout(1500);ck('Functions menu runs the fit scan',ev("document.querySelector('#tFit').rows.length")==13)
@@ -146,12 +147,37 @@ def main(p):
     pg.wait_for_timeout(1500);st=lambda:ev("(document.getElementById('slst-panel').innerText.match(/Lab: [^\\n]*/)||[document.querySelector('#slst-panel [data-s=stats]').innerText])[0]");ck('time has advanced before the example change',not st().startswith('Lab: 0.0 s'),st())
     names0=ev("document.querySelector('#slst-panel [data-s=\"legend\"]').innerText");pg.click("details.mi >> nth=0 >> summary");pg.wait_for_timeout(100);pg.click('[data-ex="moon"]');pg.wait_for_timeout(2500)
     ck('changing the example restarts the simulation from the new setup',st().startswith('Lab: 0.0 s') and ev("ScaleLABStokes.isOpen()"),st())
-    ck('example without a body falls back to perturbed interfaces',ev("document.querySelector('#slst-panel [data-s=\"preset\"]').value")=='interface')
+    ev("while(S.bodies.length)S.bodies.pop();renderBodies();update()");pg.wait_for_timeout(1500);ck('example without a body falls back to perturbed interfaces',ev("document.querySelector('#slst-panel [data-s=\"preset\"]').value")=='interface')
     ev("SET('layers.3.rhoM','990')");pg.wait_for_timeout(1500);ck('changing a density restarts it too',st().startswith('Lab: 0.0 s'));ok_state('simulation refresh')
     ev("document.getElementById('slst-hide').click()");pg.wait_for_timeout(200);ck('simulation panel can be hidden again',ev("document.getElementById('slst-section').style.display")=='none')
     pg.click("details.mi >> nth=0 >> summary");pg.wait_for_timeout(100);pg.mouse.click(700,600);pg.wait_for_timeout(100);ck('menu closes on an outside click',not ev("document.querySelector('details.mi').open"))
     ev("document.querySelector('#bExample').click()");pg.wait_for_timeout(200);bd=ev("GEO.bodies[0]");lay=ev("GEO.lay")
     ck('Venus example: eclogite root is centred and hangs from the base of the crust into the mantle lid',ev("S.bodies[0].name")=='Eclogite root' and bd['x']==0 and bd['z']+bd['r']>lay[1]['z0'] and bd['z']-bd['r']>lay[2]['z0'] and bd['z']<lay[1]['z0'],(bd['z'],bd['r'],lay[1]['z0'],lay[2]['z0']))
+    # bodies and moving walls in the simulation
+    pg.click("details.mi >> nth=0 >> summary");pg.click('[data-ex="mercury"]');pg.wait_for_timeout(400);ev("document.querySelector('button[data-bdel=\"0\"]').click()");pg.wait_for_timeout(200);pg.click("#bSim");pg.wait_for_timeout(1800)
+    qs=lambda k:ev("document.querySelector('#slst-panel [data-s=\"%s\"]').value"%k)
+    ck('Mercury without a body: simulator uses perturbed interfaces and the engine walls',qs('preset')=='interface' and qs('walls')=='lab' and 'Air' in ev("document.querySelector('#slst-panel [data-s=legend]').innerText"))
+    ev("document.querySelector('#bAddBody').click()");pg.wait_for_timeout(2200);ck('adding a body puts it into the simulation',qs('preset')=='body' and 'Body 1' in ev("document.querySelector('#slst-panel [data-s=legend]').innerText"))
+    pg.locator("#slst-panel button.slst-main").click();pg.wait_for_timeout(3000);pg.locator("#slst-panel button.slst-main").click();stt=ev("document.querySelector('#slst-panel [data-s=stats]').innerText")
+    ck('two-wall shortening runs and reports shortening','Shortening:' in stt and not 'Shortening: 0.0 %' in stt,stt[:120]);ok_state('shortening simulation')
+    pg.select_option('#slst-panel [data-s="preset"]','interface');pg.wait_for_timeout(300);ev("document.querySelector('#bAddBody').click()");pg.wait_for_timeout(1800);ck('a hand-picked interface experiment is kept when another body is added',qs('preset')=='interface')
+    ev("SET('model.tect','compA')");ev("SET('model.pushTo','1')");pg.wait_for_timeout(1400)
+    ck('asymmetric speeds: right-wall field shown',ev("getComputedStyle(document.querySelector('.asymOnly')).display")!='none')
+    b2=ev("brittleDesign(S,LAST.sc,LAST.res)");ck('asymmetric engine: total convergence = left + right',abs(b2['vSum']*3.6e6-(ev("S.model.vWall")+ev("S.model.vWall2")))<1e-9,b2['vSum'])
+    stt=ev("document.querySelector('#slst-panel [data-s=stats]').innerText");ck('engine change restarts the simulation',stt.startswith('Lab: 0.0 s'),stt[:40])
+    pg.select_option('#slst-panel [data-s="walls"]','closed');pg.wait_for_timeout(600);ck('walls can be closed in the simulator','Shortening' not in ev("document.querySelector('#slst-panel [data-s=stats]').innerText") and 'Piston' not in ev("document.querySelector('#slst-panel [data-s=legend]').innerText"));ok_state('wall modes')
+    ev("document.getElementById('slst-hide').click()")
+    # plate experiments: piston, weak zones, held walls
+    pg.click("details.mi >> nth=0 >> summary");pg.click('[data-ex="earth"]');pg.wait_for_timeout(600)
+    ck('collision example: one moving wall, plates only, weak plate boundary',ev("S.model.tect")=='comp1' and ev("S.model.pushTo")==2 and ev("S.bodies[0].shape")=='zone' and ev("document.querySelector('#pushSel').value")=='2')
+    ck('weak zone hidden from the drip analysis',ev("document.querySelector('#tDrip')?document.querySelector('#tDrip').innerText.indexOf('Plate boundary')<0:true"))
+    pg.click("#bSim");pg.wait_for_timeout(2500);ck('plate example opens on the Detailed grid with a piston',qs('quality')=='detailed' and 'Piston' in ev("document.querySelector('#slst-panel [data-s=legend]').innerText") and 'Plate boundary' in ev("document.querySelector('#slst-panel [data-s=legend]').innerText"),(qs('quality'),qs('walls'),qs('preset'),ev("document.querySelector('#slst-panel [data-s=legend]').innerText")))
+    pg.locator("#slst-panel button.slst-main").click();pg.wait_for_timeout(5000);pg.locator("#slst-panel button.slst-main").click();stt=ev("document.querySelector('#slst-panel [data-s=stats]').innerText")
+    import re as _re;mv=_re.search(r'Max \|v\|: ([0-9.]+) mm/h',stt);ck('collision runs with speeds of the order of the wall speed (no wall-slip collapse)',mv and float(mv.group(1))<60,stt[:140]);ok_state('collision run')
+    pg.select_option('#slst-panel [data-s="quality"]','fast');pg.wait_for_timeout(400);pg.click("details.mi >> nth=0 >> summary");pg.click('[data-ex="rift"]');pg.wait_for_timeout(2200);ck('loading an example resets the simulator choices (grid back to Detailed)',qs('quality')=='detailed' and qs('walls')=='lab')
+    ev("document.getElementById('slst-hide').click()")
+    for sh in ('zone',):
+        ev("document.querySelector('#bAddBody').click()");n=ev("S.bodies.length")-1;ev(f"SET('bodies.{n}.shape','zone')");ok_state('zone body form');ck('zone body drawn without errors and has a volume',ev(f"bodyVol(GEO.bodies[{n}])")>0)
     # exports
     ev("document.querySelector('#bExample').click()");pg.wait_for_timeout(120)
     for o in ev("[...document.querySelector('#expSel').options].map(o=>o.value)"):
